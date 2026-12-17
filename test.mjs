@@ -50,6 +50,75 @@ test("local foundation API", async (t) => {
     b = await board(c),
     admin = await board(m);
   await t.test(
+    "registration, concurrent duplicates, private fields, search and configurable requirements",
+    async () => {
+      const post = (op, data, manager = false) =>
+        request(
+          "/api/patients/" + op,
+          manager ? m : c,
+          data,
+          manager ? admin.csrf : b.csrf,
+        );
+      const fields = {
+        first: "Demo",
+        last: "Example",
+        dob: "1994-02-08",
+        mobile: "050 123 4567",
+        document: "XY-123456",
+        history: "test-only",
+        arabic: "تجربة",
+      };
+      const results = await Promise.all(
+        [1, 2].map(async () => {
+          const r = await post("register", { fields });
+          assert.equal(r.status, 200);
+          return r.json();
+        }),
+      );
+      const id = results.find((x) => x.id).id;
+      assert.equal(results.find((x) => x.blocked).matches[0].id, id);
+      const p = await (await post("profile", { id })).json();
+      assert.equal(p.patient.mobile, "+971501234567");
+      assert.equal(p.patient.reported, undefined);
+      assert.equal(p.patient.document, undefined);
+      assert.equal((await post("identity", fields)).status, 403);
+      assert.equal(
+        (await (await post("identity", { document: "xy123456" }, true)).json())
+          .id,
+        id,
+      );
+      const second = {
+        ...fields,
+        first: "Other",
+        document: "",
+        mobile: "+971 50 1234567",
+      };
+      const shared = await (await post("register", { fields: second })).json();
+      assert.equal(shared.matches[0].id, id);
+      assert.equal(shared.blocked, false);
+      assert.ok(
+        (
+          await (
+            await post("register", { fields: second, review: String(id) })
+          ).json()
+        ).id > id,
+      );
+      assert.equal(
+        (await post("rules", { required: ["city"], revision: 0 })).status,
+        403,
+      );
+      assert.equal(
+        (await post("rules", { required: ["city"], revision: 0 }, true)).status,
+        200,
+      );
+      assert.equal((await post("register", { fields })).status, 400);
+      assert.equal(
+        (await post("rules", { required: [], revision: 1 }, true)).status,
+        200,
+      );
+    },
+  );
+  await t.test(
     "settings access, validation, concurrency and audit",
     async () => {
       const route = "/api/settings";
@@ -115,5 +184,38 @@ test("local foundation API", async (t) => {
   await t.test("logout revokes session", async () => {
     await request("/api/logout", c, {}, b.csrf);
     assert.equal((await request("/api/board", c)).status, 401);
+  });
+});
+test("two appointments retain patient and visit snapshots across catalog changes", async () => {
+  const { database } = await import("./dist/db.js");
+  const { patients } = await import("./dist/patients.js");
+  process.argv.push("--test-db");
+  const run = await database(true);
+  await run(async (q) => {
+    const [old] = await q("select * from visits where appointment=1");
+    await q(
+      "insert into appointments(patient,doctor,service,starts,minutes,status) select patient,doctor,service,starts-interval '30 days',minutes,'completed' from appointments where id=1",
+    );
+    await q(
+      "insert into visits(appointment,doctor_name,service_name,price_fils) select max(id),'Past doctor','Past service',13500 from appointments",
+    );
+    await q("update services set price_fils=200,name='Revised'");
+    await q("update doctors set active=false,name='Retired'");
+    const [status, result] = await patients(
+      q,
+      { id: 1, rights: ["patient.view", "finance.view"] },
+      "POST /patients/profile",
+      { id: 1 },
+      async () => {},
+    );
+    assert.equal(status, 200);
+    assert.equal(result.visits.length, 2);
+    const [recent, past] = result.visits;
+    assert.ok(recent.stamp > past.stamp);
+    assert.equal(recent.fils, String(old.price_fils));
+    assert.equal(recent.service, old.service_name);
+    assert.equal(recent.doctor, old.doctor_name);
+    assert.equal(past.fils, "13500");
+    assert.equal(result.patient.id, 1);
   });
 });

@@ -1,3 +1,5 @@
+import { Registration, Profile, Identity, RulesPanel } from "./patient-ui.js";
+import { phone } from "./registration.js";
 import { Brand, Editor } from "./settings.js";
 import { empty, type Snapshot } from "./preferences.js";
 import React, { useEffect, useState as state } from "react";
@@ -63,6 +65,7 @@ const cards = {
 };
 const id = (n: number) => "MA-P-" + String(n).padStart(6, "0");
 type Row = {
+  arabic?: string;
   id: number;
   name: string;
   mobile?: string;
@@ -75,6 +78,7 @@ type Row = {
   followup?: boolean;
 };
 type Board = {
+  rules: { required: string[]; revision: number };
   patients: Row[];
   appointments: Row[];
   procedures: Row[];
@@ -85,6 +89,11 @@ type Board = {
   rights: string[];
 };
 function App() {
+  const [patient, choose] = state(0);
+  function open(n: number) {
+    choose(n);
+    go("profile");
+  }
   const [ar, lang] = state(localStorage.lang === "ar"),
     [dark, mode] = state(localStorage.theme === "dark"),
     [demo, setDemo] = state<boolean>(),
@@ -307,6 +316,7 @@ function App() {
       (!filter || r.status === filter) &&
       [
         r.name,
+        r.arabic,
         r.mobile || b.patients.find((p) => p.id === r.patient)?.mobile,
         id(r.patient || r.id),
         r.doctor,
@@ -314,7 +324,11 @@ function App() {
       ]
         .join(" ")
         .toLowerCase()
-        .includes(query.trim().toLowerCase()),
+        .includes(
+          /^([+٠-٩0-9])/u.test(query.trim())
+            ? phone(query.trim())
+            : query.trim().toLowerCase(),
+        ),
   );
   const date = new Date(b.today + "T12:00Z").toLocaleDateString(
     ar ? "ar-AE" : "en-GB",
@@ -365,7 +379,11 @@ function App() {
                   disabled={!enabled}
                   title={!enabled ? t("future") : t(k)}
                   className={
-                    page === k || (k === "patients" && people) ? "selected" : ""
+                    page === k ||
+                    (k === "patients" &&
+                      (people || page === "profile" || page === "newPatient"))
+                      ? "selected"
+                      : ""
                   }
                   onClick={() => go(k)}
                 >
@@ -466,6 +484,38 @@ function App() {
           )}
         </div>
         {alert}
+        {page === "newPatient" && (
+          <Registration
+            api={api}
+            t={t}
+            rules={b.rules}
+            today={b.today}
+            intake={b.rights.includes("intake.create")}
+            open={(n) => {
+              open(n);
+              load(true);
+            }}
+            cancel={() => go("patients")}
+          />
+        )}
+        {page === "profile" && (
+          <Profile
+            key={patient}
+            n={patient}
+            api={api}
+            t={t}
+            back={() => go("patients")}
+          />
+        )}
+        {page === "settings" && b.rights.includes("settings.manage") && (
+          <RulesPanel
+            key={b.rules.revision}
+            api={api}
+            t={t}
+            rules={b.rules}
+            refresh={() => load(true)}
+          />
+        )}
         {home && (
           <section className="roster">
             <div className="title">
@@ -508,6 +558,14 @@ function App() {
                 {t(home ? "schedule" : people ? "list" : page)}{" "}
                 <b>{rows.length}</b>
               </h2>
+              {(home || people) && b.rights.includes("patient.create") && (
+                <button
+                  className="new-patient"
+                  onClick={() => go("newPatient")}
+                >
+                  ＋ {t("newPatient")}
+                </button>
+              )}
               {!people && !proc && (
                 <select
                   aria-label={t("filter")}
@@ -533,6 +591,9 @@ function App() {
                 onChange={(e) => Q(e.target.value)}
               />
             </div>
+            {people && b.rights.includes("identity.search") && (
+              <Identity t={t} api={api} open={open} />
+            )}
             <div className="scroll">
               <table>
                 <thead>
@@ -552,7 +613,14 @@ function App() {
                       {people ? (
                         <>
                           <td>{id(r.id)}</td>
-                          <td>{r.name}</td>
+                          <td>
+                            <button
+                              className="person"
+                              onClick={() => open(r.id)}
+                            >
+                              {r.name}
+                            </button>
+                          </td>
                           <td dir="ltr">{r.mobile}</td>
                         </>
                       ) : (
@@ -566,7 +634,12 @@ function App() {
                             )}
                           </td>
                           <td>
-                            <strong>{r.name}</strong>
+                            <button
+                              className="person"
+                              onClick={() => open(r.patient!)}
+                            >
+                              {r.name}
+                            </button>
                             <em>{id(r.patient!)}</em>
                           </td>
                           <td>{r.doctor}</td>

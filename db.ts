@@ -3,7 +3,7 @@ import pg from "pg";
 import { readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 export const hash = (s: string) => createHash("sha256").update(s).digest("hex");
-type Query = (sql: string, args?: unknown[]) => Promise<any[]>;
+export type Query = (sql: string, args?: unknown[]) => Promise<any[]>;
 type Run = <T>(fn: (q: Query) => Promise<T>) => Promise<T>;
 export async function database(demo: boolean) {
   let run: Run;
@@ -68,7 +68,7 @@ export async function board(q: Query) {
     "select to_char(now() at time zone 'Asia/Dubai','YYYY-MM-DD') as today",
   );
   const patients = await q(
-    "select id,name,mobile from patients order by id desc",
+    "select id,name,mobile,arabic from patients order by id desc",
   );
   const appointments = await q(
     `select a.id,a.patient,p.name,d.name doctor,s.name service,a.minutes,a.status,a.followup,to_char(a.starts at time zone 'Asia/Dubai','HH24:MI') as time from appointments a join patients p on p.id=a.patient join doctors d on d.id=a.doctor join services s on s.id=a.service where (a.starts at time zone 'Asia/Dubai')::date=(now() at time zone 'Asia/Dubai')::date order by a.starts`,

@@ -1,3 +1,4 @@
+import { patients } from "./patients.js";
 import sharp from "sharp";
 import { defaults, valid } from "./preferences.js";
 import "reflect-metadata";
@@ -71,7 +72,7 @@ api.use((req, res, next) => {
   next();
 });
 api.post("/api/settings", express.json({ limit: "3mb" }));
-api.use(express.json({ limit: "4kb" }));
+api.use(express.json({ limit: "16kb" }));
 const options = {
   httpOnly: true,
   secure: !demo,
@@ -236,6 +237,8 @@ api.use("/api", async (req, res) => {
     const audit = (event: string) =>
       q("insert into audit(actor,event) values($1,$2)", [u.id, event]);
 
+    if (req.path.startsWith("/patients/"))
+      return patients(q, u, action, req.body, audit);
     if (action === "POST /settings" && u.rights.includes("settings.manage")) {
       const { config, revision, upload } = req.body || {};
       if (!valid(config) || !Number.isSafeInteger(revision)) return [400, null];
@@ -297,7 +300,19 @@ api.use("/api", async (req, res) => {
         const prefs = snapshot((await q(settingsSQL, []))[0]);
         if (!u.rights.includes("settings.manage"))
           for (const k of ["phone", "email", "address"]) delete prefs.config[k];
-        return [200, { ...u, prefs, ...(await board(q)) }];
+        return [
+          200,
+          {
+            ...u,
+            prefs,
+            rules: (
+              await q(
+                "select revision,required from registration_rules where singleton",
+              )
+            )[0],
+            ...(await board(q)),
+          },
+        ];
       }
       if (
         action === "POST /checkin" &&

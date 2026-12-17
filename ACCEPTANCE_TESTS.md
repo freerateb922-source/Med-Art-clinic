@@ -10,3 +10,4 @@
 20 light and dark desktop geometry checked. Full parity regression pending.
 21 future modules disabled. No claim of operational completeness.
 22 local demo runs independently of ChatGPT.
+0.3 Demo checks 1–5 cover registration, duplicate review, stable ID and synthetic historical snapshots. Two-visit test inserts its second booking directly into an isolated test database. Booking UI is pending.

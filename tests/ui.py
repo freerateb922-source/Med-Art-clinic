@@ -41,3 +41,20 @@ with sync_playwright() as pw:
  p.wait_for_selector('text=Changes saved')
  assert p.locator('nav .logo img').get_attribute('src')=='/logo.png'
  print("Brand upload, reload and restore OK")
+ p.click('[data-key=total]')
+ p.click('.new-patient')
+ snap('MedArt-Registration')
+ p.click(".bottom button:first-child");snap("MedArt-Registration-AR");p.click(".bottom button:first-child")
+ def enter():
+  for k,v in dict(first="Demo",last="Guest",dob="1990-01-01",mobile="050 000 0023",city="Dubai").items():
+   p.fill('.patient-form [name='+k+']',v)
+  p.click('.patient-form button[type=submit]')
+ enter()
+ p.wait_for_selector('.record')
+ code=p.inner_text('.record h2')
+ snap('MedArt-Profile')
+ p.click('[data-key=total]');p.click('.new-patient');enter()
+ p.wait_for_selector('.patient-form section[role=alert]')
+ p.click('.patient-form section[role=alert] button')
+ assert p.inner_text('.record h2')==code
+ print("duplicate opened existing record",code)

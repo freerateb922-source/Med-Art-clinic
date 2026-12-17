@@ -780,3 +780,123 @@ aside button[data-key="arrived"] {
     grid-template-columns: 1fr;
   }
 }
+form.patient-form {
+  display: block;
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  text-align: start;
+  border-radius: 0;
+}
+.patient-form fieldset {
+  padding: 0;
+  border: 0;
+  margin: 0;
+  min-width: 0;
+}
+.inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  gap: 14px 18px;
+  margin: 15px 0;
+}
+.inputs label {
+  min-width: 0;
+}
+.inputs label b {
+  color: #bf5548;
+}
+.inputs label input,
+.inputs textarea,
+.inputs select,
+.patient-actions input {
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 10px;
+  background: var(--paper);
+  font: inherit;
+  font-weight: 500;
+  color: inherit;
+  width: 100%;
+  margin-top: 6px;
+  min-height: 42px;
+}
+.inputs label input[type="checkbox"] {
+  width: auto;
+  min-height: 0;
+  display: inline;
+  margin-inline-end: 8px;
+  accent-color: var(--green);
+}
+.inputs textarea {
+  resize: vertical;
+}
+.patient-actions,
+.tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0;
+  justify-content: flex-end;
+}
+.patient-actions input {
+  width: min(260px, 100%);
+  margin: 0;
+}
+.tabs {
+  justify-content: flex-start;
+  border-bottom: 1px solid var(--edge);
+  padding-bottom: 12px;
+}
+.record dd {
+  margin: 5px 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.record dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.title button.new-patient {
+  background: #145c43;
+  color: white;
+  padding: 10px 14px;
+}
+button.person {
+  padding: 0;
+  color: var(--green);
+  font-weight: 800;
+}
+button.person:hover {
+  text-decoration: underline;
+}
+.inputs label b {
+  display: inline;
+  width: auto;
+  margin: 0;
+}
+.patient-form .inputs {
+  margin-bottom: 0;
+}
+.patient-form label:has([name="arabic"]) {
+  grid-column: span 2;
+}
+.patient-form .inputs:has([name="first"]) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 1250px) {
+  .patient-form .inputs:has([name="first"]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 580px) {
+  .patient-form .inputs:has([name="first"]) {
+    grid-template-columns: 1fr;
+  }
+  .patient-form label:has([name="arabic"]) {
+    grid-column: auto;
+  }
+}
