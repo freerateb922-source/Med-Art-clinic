@@ -1145,3 +1145,82 @@ button.person:hover {
 .cal .bookform p {
   margin: 8px 0;
 }
+.catalog .tabs {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.catalog .tabs button,
+.catalog-item button {
+  font-size: 13px;
+}
+.catalog .flag {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+}
+.catalog .flag input {
+  margin: 0;
+  padding: 0;
+  width: 17px;
+  height: 17px;
+  accent-color: #145c43;
+}
+.catalog .choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 9px;
+  margin-top: 16px;
+}
+.catalog .choices label {
+  background: var(--paper);
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--edge);
+}
+.catalog .catalog-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 17px 0;
+  border-bottom: 1px solid var(--edge);
+  flex-wrap: wrap;
+}
+.catalog .item-title {
+  flex: 1;
+  min-width: 120px;
+  overflow-wrap: anywhere;
+}
+.catalog .item-title em {
+  font-size: 12px;
+  margin-top: 4px;
+}
+.catalog .portrait,
+.catalog .avatar {
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.catalog [role="status"] {
+  background: var(--soft);
+  color: var(--green);
+  padding: 10px 16px;
+  border-radius: 12px;
+}
+.catalog [role="alert"],
+.catalog [role="status"] {
+  margin: 12px 0;
+}
+.catalog .box p {
+  margin: 12px 0;
+}
+.catalog .new-patient svg {
+  color: inherit;
+}
+.catalog .line {
+  flex-wrap: wrap;
+}
+.catalog details {
+  cursor: pointer;
+}

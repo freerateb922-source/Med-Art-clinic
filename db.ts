@@ -61,6 +61,8 @@ export async function database(demo: boolean) {
       if (demo && f === "001.sql") await q(readFileSync("demo.sql", "utf8"));
       if (demo && f === "004.sql")
         await q(readFileSync("demo-schedule.sql", "utf8"));
+      if (demo && f === "005.sql")
+        await q(readFileSync("demo-catalog.sql", "utf8"));
     }
   });
   return run;
@@ -73,10 +75,17 @@ export async function board(q: Query) {
     "select id,name,mobile,arabic from patients order by id desc",
   );
   const appointments = await q(
-    `select a.id,a.revision,a.patient,p.name,d.name doctor,s.name service,a.minutes,a.status,a.followup,to_char(a.starts at time zone 'Asia/Dubai','HH24:MI') as time from appointments a join patients p on p.id=a.patient join doctors d on d.id=a.doctor join services s on s.id=a.service where (a.starts at time zone 'Asia/Dubai')::date=(now() at time zone 'Asia/Dubai')::date order by a.starts`,
+    `select a.id,a.revision,a.patient,p.name,coalesce(v.doctor_name,d.name) doctor,coalesce(v.service_name,s.name) service,a.minutes,a.status,a.followup,to_char(a.starts at time zone 'Asia/Dubai','HH24:MI') as time from appointments a left join visits v on v.appointment=a.id join patients p on p.id=a.patient join doctors d on d.id=a.doctor join services s on s.id=a.service where (a.starts at time zone 'Asia/Dubai')::date=(now() at time zone 'Asia/Dubai')::date order by a.starts`,
   );
   const procedures = await q(
-    `select r.id,v.appointment,p.name,d.name doctor,s.name service,a.patient,to_char(r.started at time zone 'Asia/Dubai','HH24:MI') as time,case when r.finished is null then 'progress' else 'completed' end status from procedures r join visits v on v.id=r.visit join appointments a on a.id=v.appointment join patients p on p.id=a.patient join doctors d on d.id=a.doctor join services s on s.id=a.service where r.finished is null or (r.finished at time zone 'Asia/Dubai')::date=(now() at time zone 'Asia/Dubai')::date order by r.started`,
+    `select r.id,v.appointment,p.name,v.doctor_name doctor,v.service_name service,a.patient,to_char(r.started at time zone 'Asia/Dubai','HH24:MI') as time,case when r.finished is null then 'progress' else 'completed' end status from procedures r join visits v on v.id=r.visit join appointments a on a.id=v.appointment join patients p on p.id=a.patient join doctors d on d.id=a.doctor join services s on s.id=a.service where r.finished is null or (r.finished at time zone 'Asia/Dubai')::date=(now() at time zone 'Asia/Dubai')::date order by r.started`,
   );
   return { today: clock.today, patients, appointments, procedures };
+}
+
+export async function createVisit(q: Query, a: { id: number }) {
+  await q(
+    "insert into visits(appointment,doctor_name,service_name,price_fils) select a.id,d.name,s.name,coalesce(a.booked_fils,s.price_fils) from appointments a join doctors d on d.id=a.doctor join services s on s.id=a.service where a.id=$1",
+    [a.id],
+  );
 }

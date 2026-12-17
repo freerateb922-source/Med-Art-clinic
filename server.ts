@@ -1,3 +1,4 @@
+import { catalog } from "./catalog.js";
 import { schedule } from "./schedule.js";
 import { patients } from "./patients.js";
 import sharp from "sharp";
@@ -9,7 +10,7 @@ import express, { type Response, type Request } from "express";
 import helmet from "helmet";
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import * as oidc from "openid-client";
-import { database, board, hash } from "./db.js";
+import { createVisit, database, board, hash } from "./db.js";
 @Module({})
 class Foundation {}
 const demo = process.argv.includes("--demo");
@@ -73,6 +74,7 @@ api.use((req, res, next) => {
   next();
 });
 api.post("/api/settings", express.json({ limit: "3mb" }));
+api.post("/api/catalog/save", express.json({ limit: "3mb" }));
 api.use(express.json({ limit: "16kb" }));
 const options = {
   httpOnly: true,
@@ -238,6 +240,8 @@ api.use("/api", async (req, res) => {
     const audit = (event: string) =>
       q("insert into audit(actor,event) values($1,$2)", [u.id, event]);
 
+    if (req.method === "POST" && req.path.startsWith("/catalog/"))
+      return catalog(q, u, req.path, req.body, audit);
     if (req.method === "POST" && req.path.startsWith("/schedule/"))
       return schedule(q, u, req.path, req.body, audit);
     if (req.path.startsWith("/patients/"))
@@ -331,10 +335,7 @@ api.use("/api", async (req, res) => {
           "insert into history(appointment,status,actor) values($1,'arrived',$2)",
           [a.id, u.id],
         );
-        await q(
-          "insert into visits(appointment,doctor_name,service_name,price_fils) select a.id,d.name,s.name,s.price_fils from appointments a join doctors d on d.id=a.doctor join services s on s.id=a.service where a.id=$1",
-          [a.id],
-        );
+        await createVisit(q, a);
         await audit("checkin #" + a.id);
         return [200, true];
       }

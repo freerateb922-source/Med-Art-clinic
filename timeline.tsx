@@ -34,7 +34,7 @@ type Schedule = {
 };
 type Props = {
   today: string;
-  launch: { id?: number; patient?: number };
+  launch: { id?: number; patient?: number; hours?: number };
   ar: boolean;
   t: (s: string) => string;
   patients: { id: number; name: string; mobile?: string }[];
@@ -61,11 +61,13 @@ export function Timeline({
   const [day, D] = use(today),
     [view, V] = use("day"),
     [data, S] = use<Schedule>(),
-    [doc, A] = use(0),
+    [doc, A] = use(launch.hours || 0),
     [service, B] = use(0),
     [status, C] = use(""),
     [selected, I] = use(launch.id),
-    [panel, P] = use(launch.patient !== undefined ? "book" : ""),
+    [panel, P] = use(
+      launch.hours ? "hours" : launch.patient !== undefined ? "book" : "",
+    ),
     [error, E] = use(""),
     [busy, L] = use(false),
     [tick, R] = use(0),

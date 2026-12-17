@@ -1,3 +1,4 @@
+import { Catalog } from "./catalog-ui.js";
 import { Timeline } from "./timeline.js";
 import { Registration, Profile, Identity, RulesPanel } from "./patient-ui.js";
 import { phone } from "./registration.js";
@@ -91,8 +92,14 @@ type Board = {
   rights: string[];
 };
 function App() {
-  const [launch, launchSet] = state<{ id?: number; patient?: number }>({});
-  function calendar(seed: { id?: number; patient?: number } = {}) {
+  const [launch, launchSet] = state<{
+    id?: number;
+    patient?: number;
+    hours?: number;
+  }>({});
+  function calendar(
+    seed: { id?: number; patient?: number; hours?: number } = {},
+  ) {
     go("timeline");
     launchSet(seed);
   }
@@ -180,7 +187,10 @@ function App() {
       body: data ? JSON.stringify(data) : undefined,
     });
     if (!r.ok) {
-      if (r.status === 409 && url.startsWith("/api/schedule/"))
+      if (
+        r.status === 409 &&
+        (url.startsWith("/api/schedule/") || url.startsWith("/api/catalog/"))
+      )
         throw Error((await r.json()).reason);
       if (r.status === 401 || r.status === 403) {
         set(undefined);
@@ -232,12 +242,6 @@ function App() {
       window.removeEventListener("keydown", touch);
     };
   }, [b?.csrf, c.refresh]);
-  useEffect(() => {
-    if (page === "admin")
-      api("/api/audit")
-        .then(L)
-        .catch(() => E("error"));
-  }, [page]);
   async function act(fn: () => Promise<void>) {
     B(true);
     E("");
@@ -383,7 +387,7 @@ function App() {
                 "doctors",
                 "settings",
               ].includes(k) ||
-              (k === "admin" && audit);
+              (k === "admin" && (audit || b.rights.includes("catalog.manage")));
             return (
               <React.Fragment key={k}>
                 <button
@@ -407,7 +411,7 @@ function App() {
                 {page === k && ["admin", "patients"].includes(k) && (
                   <div className="sub">
                     <Dot />
-                    {t(k === "admin" ? "audit" : "list")}
+                    {t(k === "admin" ? "catalog" : "list")}
                   </div>
                 )}
               </React.Fragment>
@@ -480,11 +484,7 @@ function App() {
       <main>
         <div className="bar">
           <div>
-            <h1>
-              {home
-                ? t("hello") + b.name
-                : t(page === "admin" ? "audit" : page)}
-            </h1>
+            <h1>{home ? t("hello") + b.name : t(page)}</h1>
             <p>
               {page === "timeline"
                 ? t("dubai")
@@ -786,16 +786,15 @@ function App() {
           </>
         )}
         {page === "admin" && (
-          <section className="box">
-            {logs.map((r, i) => (
-              <p className="line" key={i}>
-                {new Date(r.at).toLocaleString(ar ? "ar-AE" : "en-GB", {
-                  timeZone: "Asia/Dubai",
-                })}{" "}
-                · {r.name} · {t(r.event.split(" ")[0])} {r.event.split(" ")[1]}
-              </p>
-            ))}
-          </section>
+          <Catalog
+            t={t}
+            ar={ar}
+            today={b.today}
+            rights={b.rights}
+            api={api}
+            refresh={() => load(true)}
+            timeline={(n) => calendar({ hours: n })}
+          />
         )}
       </main>
     </div>

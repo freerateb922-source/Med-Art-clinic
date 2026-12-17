@@ -2,3 +2,4 @@
 0.2 Added settings.manage, persistent branding and clinic preferences, revision conflict checks and audit events.
 0.3 Registration, duplicate review, required field configuration, role-aware profiles and visit history.
 0.4 Added calendar, scheduling, audited status changes, appointment conflicts and working hours.
+0.5 Administrative catalog, photo uploads, doctor schedules, leave ranges, price history and booking price preservation.

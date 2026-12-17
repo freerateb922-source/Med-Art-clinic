@@ -50,6 +50,108 @@ test("local foundation API", async (t) => {
     b = await board(c),
     admin = await board(m);
   await t.test(
+    "catalog, exact price, eligibility, leave, archive, stale writes",
+    async () => {
+      const list = async () =>
+        (await request("/api/catalog/list", m, {}, admin.csrf)).json();
+      const save = async (data) =>
+        request(
+          "/api/catalog/save",
+          m,
+          { revision: (await list()).revision, ...data },
+          admin.csrf,
+        );
+      assert.equal(
+        (await request("/api/catalog/list", c, {}, b.csrf)).status,
+        403,
+      );
+      assert.equal(
+        (await request("/api/catalog/save", c, {}, b.csrf)).status,
+        403,
+      );
+      const group = {
+        kind: "specialties",
+        name: "Test specialty",
+        arabic: "اختبار",
+        active: true,
+      };
+      const specialty = (await (await save(group)).json()).id;
+      assert.ok(specialty);
+      assert.equal((await save({ ...group, revision: 0 })).status, 409);
+      const dr = {
+        kind: "doctors",
+        name: "Test Doctor",
+        arabic: "طبيب",
+        specialty,
+        active: true,
+        links: [1],
+      };
+      const doctor = (await (await save(dr)).json()).id;
+      assert.ok(doctor);
+      assert.equal(
+        (await save({ ...group, id: specialty, active: false })).status,
+        409,
+      );
+      const svc = {
+        kind: "services",
+        name: "Demo Service",
+        arabic: "خدمة",
+        price: "250.07",
+        duration: 45,
+        category: 1,
+        specialty,
+        active: true,
+        links: [doctor],
+      };
+      const service = (await (await save(svc)).json()).id;
+      assert.ok(service);
+      assert.equal(
+        (await save({ ...svc, id: service, price: "1.001" })).status,
+        409,
+      );
+      assert.equal(
+        (await save({ ...svc, id: service, price: "325.8" })).status,
+        200,
+      );
+      const x = await list();
+      assert.equal(x.services.find((r) => r.id === service).fils, "32580");
+      assert.deepEqual(
+        x.history.filter((r) => r.service === service).map((r) => r.fils),
+        ["32580", "25007"],
+      );
+      assert.ok(
+        x.eligible.find((r) => r.service === service && r.doctor === doctor),
+      );
+      const leave = {
+        kind: "leave",
+        id: doctor,
+        from: b.today,
+        to: new Date(Date.parse(b.today) + 86400000).toISOString().slice(0, 10),
+        restore: false,
+      };
+      assert.equal((await save(leave)).status, 200);
+      assert.equal(
+        (await list()).leave.filter((x) => x.doctor === doctor).length,
+        2,
+      );
+      assert.equal((await save({ ...leave, restore: true })).status, 200);
+      assert.equal(
+        (await list()).leave.filter((x) => x.doctor === doctor).length,
+        0,
+      );
+      assert.equal((await save({ ...leave, id: 1 })).status, 409);
+      assert.equal((await save({ ...dr, id: 1, active: false })).status, 409);
+      assert.equal(
+        (await save({ ...dr, id: doctor, active: false })).status,
+        200,
+      );
+      assert.equal(
+        (await list()).doctors.find((x) => x.id === doctor).active,
+        false,
+      );
+    },
+  );
+  await t.test(
     "Dubai booking, concurrent conflict, override, reschedule, leave and follow-up",
     async () => {
       const post = (op, data, manager = false) =>
@@ -310,7 +412,7 @@ test("local foundation API", async (t) => {
   });
 });
 test("two appointments retain patient and visit snapshots across catalog changes", async () => {
-  const { database } = await import("./dist/db.js");
+  const { database, createVisit } = await import("./dist/db.js");
   const { patients } = await import("./dist/patients.js");
   process.argv.push("--test-db");
   const run = await database(true);
@@ -323,6 +425,16 @@ test("two appointments retain patient and visit snapshots across catalog changes
       "insert into visits(appointment,doctor_name,service_name,price_fils) select max(id),'Past doctor','Past service',13500 from appointments",
     );
     await q("update services set price_fils=200,name='Revised'");
+    const [booking] = await q(
+      "select id,booked_fils from appointments where status='booked' order by id limit 1",
+    );
+    await createVisit(q, booking);
+    const [snapshot] = await q(
+      "select price_fils from visits where appointment=$1",
+      [booking.id],
+    );
+    assert.notEqual(String(snapshot.price_fils), "200");
+    assert.equal(snapshot.price_fils, booking.booked_fils);
     await q("update doctors set active=false,name='Retired'");
     const [status, result] = await patients(
       q,

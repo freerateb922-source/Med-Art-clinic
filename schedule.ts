@@ -17,6 +17,8 @@ export async function schedule(
   if (!has("patient.view") || !has("daily.view")) return deny();
   const bad = (reason: string): [number, object] => [409, { reason }];
   if (!b) return [400, null];
+  if (path === "/schedule/save" || path === "/schedule/hours")
+    await q("select revision from catalog_state where singleton for share");
   const { day, doctor, service, patient, start, minutes, id, revision } = b;
   if (path === "/schedule/list") {
     if (!validDay(day) || !int(b.days, 1, 42)) return [400, null];

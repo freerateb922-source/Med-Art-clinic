@@ -218,3 +218,47 @@ Object.assign(labels, {
     "Weekly changes apply to every occurrence of this weekday.|تعديل الدوام الأسبوعي يشمل نفس اليوم من كل أسبوع.",
   period: "Calendar view|عرض التقويم",
 });
+Object.assign(labels, {
+  catalog: "Clinic setup|إعدادات العيادة",
+  specialties: "Specialties|التخصصات",
+  categories: "Categories|التصنيفات",
+  services: "Services|الخدمات",
+  leave: "Leave|الإجازات",
+  addDoc: "Add doctor|إضافة طبيب",
+  addSvc: "Add service|إضافة خدمة",
+  addItem: "Add|إضافة",
+  editItem: "Edit|تعديل",
+  englishName: "Name in English|الاسم بالإنجليزية",
+  arabicName: "Name in Arabic|الاسم بالعربية",
+  enabled: "Active|فعّال",
+  disabledItem: "Inactive|غير فعّال",
+  specialty: "Specialty|التخصص",
+  category: "Category|التصنيف",
+  description: "Description|الوصف",
+  price: "Price (AED)|السعر بالدرهم",
+  prices: "Price history · AED|سجل الأسعار بالدرهم",
+  assigned: "Eligible doctors|الأطباء المخوّلون",
+  assignedSvc: "Assigned services|الخدمات المسندة",
+  portrait:
+    "Profile photo · PNG / JPEG · 2 MB|صورة الطبيب · PNG أو JPEG حتى ٢ ميغابايت",
+  removePhoto: "Remove photo|إزالة الصورة",
+  vacation: "Schedule leave|تحديد إجازة",
+  startDay: "From|من تاريخ",
+  lastDay: "Through|حتى تاريخ",
+  invalidCatalog:
+    "Check the values, dates and file format.|تحقق من القيم والتواريخ وصيغة الملف.",
+  staleCatalog:
+    "Another user saved changes. Reload before editing.|حُفظ تعديل من مستخدم آخر. أعد التحميل قبل التعديل.",
+  taken: "Name already in use.|الاسم مستخدم سابقاً.",
+  linked: "Reassign active records first.|غيّر ارتباط السجلات الفعّالة أولاً.",
+  availableDays: "Working days|أيام الدوام",
+  findItem: "Search by name|البحث بالاسم",
+  noShift: "Set hours in Timeline|حدّد الدوام في الجدول الزمني",
+  leaveNote:
+    "Dates are inclusive. Resolve existing bookings first.|تشمل الإجازة تاريخي البداية والنهاية. عدّل الحجوزات المتعارضة أولاً.",
+  catalogConflict:
+    "An existing booking would be affected. Reschedule it first.|يوجد حجز سيتأثر بهذا التعديل. غيّر موعده أولاً.",
+  others: "All specialties|كل التخصصات",
+  general: "General|عام",
+  noPrice: "No access to prices|لا توجد صلاحية للأسعار",
+});

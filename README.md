@@ -16,3 +16,6 @@ Manager > Settings controls clinic defaults. Public PNG only, up to 2 MiB. For a
 
 ### 0.4 Calendar
 Use Timeline to select the date and doctor, then + for a half-hour start or New appointment for a custom time. The booking panel suggests 15-minute starts for the selected duration. Click a booking or a list time for actions and history. Rescheduling keeps the same ID and returns the booking to Booked for reconfirmation. The center column always counts Dubai today. Non-attendance and cancellations remain visible in lists but free the grid slot. Working hours applies to the weekday of the selected date. Day off applies once. Run tests/calendar.py with the same isolated browser setup as tests/ui.py on a fresh synthetic server.
+
+### 0.5 Administration
+Sign in as the local Manager. In Administration create specialties and categories, then doctors and services. Check eligible providers explicitly. Select the calendar icon on a doctor to set hours for each weekday. Leave ranges include both dates. Adjacent days off are displayed and restored as one range. Reception has no catalog administration access. The price history uses AED and Dubai time. Use synthetic images and information only.

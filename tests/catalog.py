@@ -1,0 +1,52 @@
+import os
+from datetime import date,timedelta
+from playwright.sync_api import sync_playwright
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path=os.environ['CHROMIUM'],args=['--no-sandbox'])
+ p=b.new_page(viewport={'width':1440,'height':900})
+ errors=[]
+ p.on('pageerror',lambda e:errors.append(str(e)))
+ p.set_default_timeout(6000)
+ p.goto('http://127.0.0.1:4199')
+ p.fill("input",os.environ["DEMO_PASSWORD"]);p.click("form .primary")
+ def click(label):
+  p.get_by_role("button",name=label,exact=True).click()
+ def snap(name):
+  p.mouse.move(0,0);p.wait_for_timeout(300)
+  p.screenshot(path='/tmp/MedArt-'+name+'.png')
+ click('Administration')
+ p.wait_for_selector('.catalog-item')
+ snap('Doctors-v05')
+ click('Add doctor')
+ p.fill('[name=name]','Doctor Demo')
+ p.select_option('[name=specialty]','1')
+ p.check('[name=links][value="1"]')
+ p.set_input_files('input[type=file]','public/logo.png')
+ p.wait_for_selector('.portrait')
+ click('Save changes')
+ p.wait_for_selector('.catalog-item img')
+ click('Services')
+ snap('Services-v05')
+ click('Edit Skin care')
+ snap('Service-Editor')
+ p.fill('[name=price]','499.95')
+ click('Save changes')
+ p.wait_for_selector('text=AED 499.95')
+ click('Leave')
+ p.select_option('[name=id]',label='Doctor Demo')
+ p.fill('[name=from]','2030-01-01');p.fill('[name=to]','2030-01-05')
+ click('Schedule leave')
+ p.wait_for_selector('.catalog .line')
+ click('Remove leave')
+ p.wait_for_selector('.catalog .line',state='detached')
+ click('Services')
+ p.click('.bottom button:first-child')
+ snap('Services-AR-v05')
+ assert not errors,errors
+ print('catalog browser passed')
+ p.click('.bottom button:first-child')
+ p.locator('.catalog .tabs button').first.click()
+ click('Working hours Doctor Demo')
+ p.wait_for_selector('.bookform')
+ assert p.locator('select[name=doctor] option:checked').inner_text()=='Doctor Demo'
+ print('doctor hours link passed')

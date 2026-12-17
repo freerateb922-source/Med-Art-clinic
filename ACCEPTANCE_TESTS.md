@@ -12,3 +12,4 @@
 22 local demo runs independently of ChatGPT.
 0.3 Demo checks 1–5 cover registration, duplicate review, stable ID and synthetic historical snapshots. Two-visit test inserts its second booking directly into an isolated test database. Booking UI is pending.
 0.4 Synthetic API checks include conflicting writers, start bounds, patient collision, authorized override, appointment revisions, leave, status permissions and historical records. Browser checks cover day/week/month switching, RTL, follow-up, confirmation, same-patient rescheduling, history and cancellation. Multi-connection external PostgreSQL testing still pending.
+0.5 Tested manager versus reception authorization, duplicate prevention, stale revisions, exact minor units, two-day leave and restore, conflicts, deactivation, and check-in after price changes. Browser tested doctor creation with a synthetic image, service price editing, leave and direct hours navigation.
