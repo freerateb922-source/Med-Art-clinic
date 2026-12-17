@@ -3,3 +3,4 @@ Appointments link a patient, doctor and service. History tracks states. Check-in
 Migrations are ordered and SHA-256 checked. Never edit an applied file. Use a new additive migration and a single migrator.
 Migration 002 adds the singleton clinic_settings JSONB configuration, normalized PNG, revision, account and timestamp.
 003 adds fields without recreating patients. Existing records may lack DOB or registrar. The registration_rules singleton is locked to serialize duplicate check and insertion. intake is separate from contact. patient_documents_index stores a unique keyed digest only.
+004 adds doctor shifts, date exceptions, eligible pairs, appointment revisions, trigger guard, override attribution and history snapshots. Hours and durations are whole minutes. Accepted ranges are half-open in Dubai local time.

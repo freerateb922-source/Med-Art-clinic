@@ -161,3 +161,60 @@ Object.assign(labels, {
   reviewed: "Shared contact reviewed|مراجعة التكرار",
   duplicate: "Duplicate check|فحص التكرار",
 });
+Object.assign(labels, {
+  day: "Day|يوم",
+  week: "Week|أسبوع",
+  month: "Month|شهر",
+  newBooking: "New appointment|موعد جديد",
+  moved: "Rescheduled|أعيدت الجدولة",
+  created: "Booked|تم الحجز",
+  move: "Reschedule|تغيير الموعد",
+  hours: "Working hours|ساعات الدوام",
+  off: "Day off|إجازة اليوم المحدد",
+  restore: "Remove leave|إلغاء الإجازة",
+  closed: "Close this weekday|تعطيل هذا اليوم أسبوعياً",
+  weekly: "Save weekly hours|حفظ الدوام الأسبوعي",
+  start: "Start|البداية",
+  end: "End|النهاية",
+  duration: "Duration · min|المدة بالدقائق",
+  details: "Appointment details|تفاصيل الموعد",
+  recent: "Change history|سجل التغييرات",
+  confirmBooking: "Confirm|تأكيد",
+  cancelBooking: "Cancel appointment|إلغاء الموعد",
+  begin: "Start procedure|بدء الإجراء",
+  finish: "Complete procedure|إنهاء الإجراء",
+  book: "Book appointment|حجز الموعد",
+  dateLabel: "Date|التاريخ",
+  next: "Next|التالي",
+  prev: "Previous|السابق",
+  outside:
+    "Choose a future time within working hours.|اختر وقتاً قادماً ضمن ساعات الدوام.",
+  patientBusy:
+    "Patient already booked at this time.|للمريض حجز آخر بنفس الوقت.",
+  doctorBusy:
+    "Doctor already booked. Select another slot.|الطبيب محجوز. اختر وقتاً آخر.",
+  ineligible:
+    "Service unavailable for this doctor.|الخدمة غير متاحة لهذا الطبيب.",
+  stale:
+    "Record changed. Reopen the appointment.|تغيرت البيانات. افتح الموعد مجدداً.",
+  early:
+    "No-show is available after the scheduled time.|لا يمكن تسجيل الغياب قبل الموعد.",
+  existing:
+    "Reschedule affected bookings before changing hours.|عدّل المواعيد المتعارضة قبل تغيير الدوام.",
+  override:
+    "Authorize overlap · reason required (8+ characters)|السماح بالتداخل مع ذكر السبب (٨ أحرف على الأقل)",
+  slots: "Available starts|الأوقات المتاحة",
+  unavailable: "Off duty|خارج الدوام",
+  dubai: "Dubai time|توقيت دبي",
+  selectPatient: "Select patient|اختر المريض",
+  allDoctors: "All doctors|كل الأطباء",
+  allServices: "All services|كل الخدمات",
+  confirmAction: "Confirm action|تأكيد العملية",
+  regular: "Standard visit|زيارة عادية",
+  chooseSlot:
+    "Select an available time or enter a custom start.|اختر وقتاً متاحاً أو أدخل وقتاً آخر.",
+  onlyDay: "Applies to this date only|لهذا التاريخ فقط",
+  weeklyNote:
+    "Weekly changes apply to every occurrence of this weekday.|تعديل الدوام الأسبوعي يشمل نفس اليوم من كل أسبوع.",
+  period: "Calendar view|عرض التقويم",
+});

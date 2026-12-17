@@ -1,3 +1,4 @@
+import { schedule } from "./schedule.js";
 import { patients } from "./patients.js";
 import sharp from "sharp";
 import { defaults, valid } from "./preferences.js";
@@ -237,6 +238,8 @@ api.use("/api", async (req, res) => {
     const audit = (event: string) =>
       q("insert into audit(actor,event) values($1,$2)", [u.id, event]);
 
+    if (req.method === "POST" && req.path.startsWith("/schedule/"))
+      return schedule(q, u, req.path, req.body, audit);
     if (req.path.startsWith("/patients/"))
       return patients(q, u, action, req.body, audit);
     if (action === "POST /settings" && u.rights.includes("settings.manage")) {
@@ -320,8 +323,8 @@ api.use("/api", async (req, res) => {
         Number.isSafeInteger(req.body?.id)
       ) {
         const [a] = await q(
-          "update appointments set status='arrived' where id=$1 and status in ('booked','confirmed') and (starts at time zone 'Asia/Dubai')::date=(now() at time zone 'Asia/Dubai')::date returning id",
-          [req.body.id],
+          "update appointments set status='arrived',revision=revision+1 where id=$1 and revision=$2 and status in ('booked','confirmed') and (starts at time zone 'Asia/Dubai')::date=(now() at time zone 'Asia/Dubai')::date returning id",
+          [req.body.id, req.body.revision],
         );
         if (!a) return [409, null];
         await q(

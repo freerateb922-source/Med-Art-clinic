@@ -900,3 +900,248 @@ button.person:hover {
     grid-column: auto;
   }
 }
+.calbar,
+.calrow,
+.seg,
+.times,
+.shift {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.calbar,
+.calrow,
+.from-record {
+  margin-block: 12px;
+}
+.calbar {
+  justify-content: space-between;
+}
+.calbar select,
+.calbar input {
+  border: 1px solid var(--edge);
+  background: var(--card);
+  border-radius: 11px;
+  padding: 9px;
+  font-size: 13px;
+}
+.cal button {
+  font-size: 13px;
+  padding: 9px 12px;
+}
+.seg {
+  background: var(--bg);
+  border-radius: 14px;
+  padding: 3px;
+  gap: 0;
+}
+.seg [aria-pressed="true"] {
+  background: var(--card);
+  box-shadow: var(--shadow);
+  color: var(--green);
+}
+.cal .primary {
+  color: white;
+  background: #145c43;
+}
+.cal .primary svg {
+  color: inherit;
+}
+.cal .plan {
+  margin-top: 20px;
+}
+.timegrid,
+.month {
+  margin-top: 18px;
+  border: 1px solid var(--edge);
+  border-radius: 13px;
+  overflow: hidden;
+}
+.track {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  align-items: center;
+  border-bottom: 1px solid var(--edge);
+  font-size: 13px;
+}
+.track:last-child {
+  border: 0;
+}
+.track > div:first-child,
+.track > strong {
+  padding: 14px;
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--card);
+}
+.track:first-child,
+.track > strong {
+  background: var(--paper);
+  color: var(--muted);
+}
+.scale {
+  display: flex;
+}
+.scale span {
+  flex: 1;
+  text-align: center;
+  font-weight: 700;
+  font-size: 12px;
+}
+.lane {
+  position: relative;
+  background: var(--paper);
+}
+.lane i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--edge);
+}
+.lane .now {
+  border-left: 2px solid #ce7443;
+  pointer-events: none;
+  z-index: 1;
+}
+.cal .lane button {
+  position: absolute;
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-align: center;
+  line-height: 1.6;
+  border-radius: 8px;
+}
+.cal button.slot {
+  height: 100%;
+  background: var(--card);
+  color: var(--muted);
+  border-radius: 0;
+  border-left: 1px solid var(--edge);
+  padding: 0;
+}
+.cal button.slot:hover {
+  background: var(--soft);
+}
+.cal button.block {
+  padding: 2px;
+  height: 54px;
+  font-size: 11px;
+  background: var(--soft);
+  color: var(--green);
+  border-inline: 1px solid var(--card);
+}
+.cal .block strong,
+.cal .block span {
+  display: block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.cal button.block.arrived {
+  background: #dceafa;
+  color: #274f74;
+}
+.cal button.block.progress {
+  background: #f6e8ca;
+  color: #805615;
+}
+.cal button.block.confirmed {
+  background: #25694f;
+  color: white;
+}
+.cal button.block.booked {
+  background: var(--bg);
+  color: var(--text);
+}
+.cal .entryline {
+  width: 100%;
+  border-radius: 0;
+}
+.entryline em {
+  font-size: 12px;
+}
+.month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.month > div,
+.month > strong {
+  padding: 5px;
+  border: 1px solid var(--edge);
+  min-height: 70px;
+}
+.month > strong {
+  min-height: 0;
+  background: var(--paper);
+  text-align: center;
+}
+.month button {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 5px;
+  font-size: 12px;
+}
+.month button:first-child {
+  color: var(--green);
+  font-weight: 800;
+}
+.current {
+  background: var(--soft);
+}
+.cal details {
+  margin-top: 12px;
+}
+.cal summary {
+  cursor: pointer;
+}
+.cal .shift label {
+  flex: 1;
+  min-width: 100px;
+}
+.cal input[type="checkbox"] {
+  display: inline;
+  width: auto;
+  margin-inline-end: 6px;
+}
+.times {
+  max-height: 105px;
+  overflow: auto;
+  margin-block: 12px;
+}
+.times button {
+  border: 1px solid var(--edge);
+}
+.cal .bookform button.primary {
+  margin-top: 12px;
+}
+@media (max-width: 700px) {
+  .cal .month {
+    display: block;
+  }
+  .month > strong {
+    display: none;
+  }
+  .month > div {
+    min-height: 0;
+  }
+}
+.cal .bookform label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+}
+.cal .bookform input[type="checkbox"] {
+  padding: 0;
+  margin: 0 8px;
+  width: 18px;
+  height: 18px;
+  accent-color: #145c43;
+}
+.cal .bookform p {
+  margin: 8px 0;
+}

@@ -1,3 +1,4 @@
+import { Timeline } from "./timeline.js";
 import { Registration, Profile, Identity, RulesPanel } from "./patient-ui.js";
 import { phone } from "./registration.js";
 import { Brand, Editor } from "./settings.js";
@@ -65,6 +66,7 @@ const cards = {
 };
 const id = (n: number) => "MA-P-" + String(n).padStart(6, "0");
 type Row = {
+  revision?: number;
   arabic?: string;
   id: number;
   name: string;
@@ -89,6 +91,11 @@ type Board = {
   rights: string[];
 };
 function App() {
+  const [launch, launchSet] = state<{ id?: number; patient?: number }>({});
+  function calendar(seed: { id?: number; patient?: number } = {}) {
+    go("timeline");
+    launchSet(seed);
+  }
   const [patient, choose] = state(0);
   function open(n: number) {
     choose(n);
@@ -154,6 +161,7 @@ function App() {
     </>
   );
   function go(k: string) {
+    launchSet({});
     P(k);
     H("");
     Q("");
@@ -172,6 +180,8 @@ function App() {
       body: data ? JSON.stringify(data) : undefined,
     });
     if (!r.ok) {
+      if (r.status === 409 && url.startsWith("/api/schedule/"))
+        throw Error((await r.json()).reason);
       if (r.status === 401 || r.status === 403) {
         set(undefined);
         L([]);
@@ -368,6 +378,7 @@ function App() {
               [
                 "dashboard",
                 "patients",
+                "timeline",
                 "appointments",
                 "doctors",
                 "settings",
@@ -474,7 +485,15 @@ function App() {
                 ? t("hello") + b.name
                 : t(page === "admin" ? "audit" : page)}
             </h1>
-            <p>{home ? (ar ? c.welcomeAr : c.welcomeEn) : date}</p>
+            <p>
+              {page === "timeline"
+                ? t("dubai")
+                : home
+                  ? ar
+                    ? c.welcomeAr
+                    : c.welcomeEn
+                  : date}
+            </p>
           </div>
           {demo && (
             <span className="pill">
@@ -484,6 +503,29 @@ function App() {
           )}
         </div>
         {alert}
+        {page === "timeline" && (
+          <Timeline
+            key={JSON.stringify(launch)}
+            today={b.today}
+            launch={launch}
+            ar={ar}
+            t={t}
+            patients={b.patients}
+            rights={b.rights}
+            api={api}
+            refresh={() => load(true)}
+            open={open}
+            interval={c.refresh}
+          />
+        )}
+        {page === "profile" && b.rights.includes("appointment.create") && (
+          <button
+            className="primary from-record"
+            onClick={() => calendar({ patient })}
+          >
+            {t("newBooking")}
+          </button>
+        )}
         {page === "newPatient" && (
           <Registration
             api={api}
@@ -558,6 +600,15 @@ function App() {
                 {t(home ? "schedule" : people ? "list" : page)}{" "}
                 <b>{rows.length}</b>
               </h2>
+              {(home || page === "appointments") &&
+                b.rights.includes("appointment.create") && (
+                  <button
+                    className="new-patient"
+                    onClick={() => calendar({ patient: 0 })}
+                  >
+                    ＋ {t("newBooking")}
+                  </button>
+                )}
               {(home || people) && b.rights.includes("patient.create") && (
                 <button
                   className="new-patient"
@@ -626,7 +677,17 @@ function App() {
                       ) : (
                         <>
                           <td>
-                            <strong>{r.time}</strong>
+                            {proc ? (
+                              <strong>{r.time}</strong>
+                            ) : (
+                              <button
+                                className="person"
+                                title={t("details")}
+                                onClick={() => calendar({ id: r.id })}
+                              >
+                                {r.time}
+                              </button>
+                            )}
                             {r.minutes && (
                               <em>
                                 {r.minutes} {t("minutes")}
@@ -662,7 +723,10 @@ function App() {
                               disabled={busy}
                               onClick={() =>
                                 act(async () => {
-                                  await api("/api/checkin", { id: r.id });
+                                  await api("/api/checkin", {
+                                    id: r.id,
+                                    revision: r.revision,
+                                  });
                                   await load(true);
                                 })
                               }
@@ -687,7 +751,17 @@ function App() {
                 .filter((r) => r.doctor === d)
                 .map((r) => (
                   <p className="line" key={r.id}>
-                    <strong>{r.time}</strong>
+                    {proc ? (
+                      <strong>{r.time}</strong>
+                    ) : (
+                      <button
+                        className="person"
+                        title={t("details")}
+                        onClick={() => calendar({ id: r.id })}
+                      >
+                        {r.time}
+                      </button>
+                    )}
                     {r.name} · {r.service}
                     <span className={"badge " + r.status}>{t(r.status!)}</span>
                   </p>

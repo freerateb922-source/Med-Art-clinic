@@ -50,6 +50,126 @@ test("local foundation API", async (t) => {
     b = await board(c),
     admin = await board(m);
   await t.test(
+    "Dubai booking, concurrent conflict, override, reschedule, leave and follow-up",
+    async () => {
+      const post = (op, data, manager = false) =>
+        request(
+          "/api/schedule/" + op,
+          manager ? m : c,
+          data,
+          manager ? admin.csrf : b.csrf,
+        );
+      const day = new Date(Date.parse(b.today) + 2 * 86400000)
+        .toISOString()
+        .slice(0, 10);
+      const base = {
+        day,
+        doctor: 1,
+        patient: 1,
+        service: 1,
+        start: 600,
+        minutes: 45,
+        followup: true,
+      };
+      const list = async () =>
+        (await (await post("list", { day, days: 1 })).json()).rows;
+      assert.equal((await post("save", { ...base, start: 500 })).status, 409);
+      const attempts = await Promise.all([
+        post("save", base),
+        post("save", { ...base, patient: 2 }),
+      ]);
+      assert.deepEqual(attempts.map((x) => x.status).sort(), [200, 409]);
+      const [first] = await list();
+      assert.equal(first.time, "10:00");
+      assert.equal(first.followup, true);
+      const target = { id: first.id, revision: first.revision };
+      assert.equal(
+        (await post("status", { ...target, status: "absent" })).status,
+        409,
+      );
+      assert.equal(
+        (await post("save", { ...base, patient: first.patient, doctor: 2 }))
+          .status,
+        409,
+      );
+      const other = { ...base, patient: 3, reason: "Synthetic override" };
+      assert.equal((await post("save", other)).status, 403);
+      assert.equal((await post("save", other, true)).status, 200);
+      assert.equal(
+        (await post("status", { ...target, status: "confirmed" })).status,
+        200,
+      );
+      const moved = { ...base, ...target, patient: first.patient, start: 645 };
+      assert.equal((await post("save", moved)).status, 409);
+      assert.equal((await post("save", { ...moved, revision: 1 })).status, 200);
+      assert.equal((await list()).find((x) => x.id === first.id).time, "10:45");
+      const history = await (await post("history", target)).json();
+      assert.equal(history[0].event, "moved");
+      assert.equal(history.length, 3);
+      assert.equal(
+        (await post("status", { ...target, revision: 2, status: "cancelled" }))
+          .status,
+        200,
+      );
+      const off = { day, doctor: 1, kind: "off" };
+      assert.equal((await post("hours", off, true)).status, 409);
+      assert.equal((await post("hours", { ...off, doctor: 2 })).status, 403);
+      assert.equal(
+        (await post("hours", { ...off, doctor: 2 }, true)).status,
+        200,
+      );
+      assert.equal((await post("save", { ...base, doctor: 2 })).status, 409);
+      assert.equal(
+        (await post("hours", { ...off, doctor: 2, kind: "restore" }, true))
+          .status,
+        200,
+      );
+      assert.equal(
+        (
+          await post(
+            "hours",
+            { ...off, doctor: 2, kind: "weekly", start: 660, end: 960 },
+            true,
+          )
+        ).status,
+        200,
+      );
+      assert.equal((await post("save", { ...base, doctor: 2 })).status, 409);
+      assert.equal(
+        (await post("save", { ...base, doctor: 2, start: 660 })).status,
+        200,
+      );
+    },
+  );
+  await t.test("procedure tracking permissions and overview", async () => {
+    const arrived = b.appointments.find((x) => x.status === "arrived");
+    const data = { id: arrived.id, revision: 0, status: "progress" };
+    assert.equal(
+      (await request("/api/schedule/status", c, data, b.csrf)).status,
+      403,
+    );
+    assert.equal(
+      (await request("/api/schedule/status", m, data, admin.csrf)).status,
+      200,
+    );
+    assert.equal(
+      (
+        await request(
+          "/api/schedule/status",
+          m,
+          { ...data, status: "completed", revision: 1 },
+          admin.csrf,
+        )
+      ).status,
+      200,
+    );
+    assert.ok(
+      (await board(c)).procedures.some(
+        (x) => x.appointment === arrived.id && x.status === "completed",
+      ),
+    );
+  });
+  await t.test(
     "registration, concurrent duplicates, private fields, search and configurable requirements",
     async () => {
       const post = (op, data, manager = false) =>
@@ -168,12 +288,15 @@ test("local foundation API", async (t) => {
   });
   const { id } = b.appointments.find((r) => r.status === "booked");
   await t.test("CSRF required", async () =>
-    assert.equal((await request("/api/checkin", c, { id })).status, 403),
+    assert.equal(
+      (await request("/api/checkin", c, { id, revision: 0 })).status,
+      403,
+    ),
   );
   await t.test("only one concurrent arrival succeeds", async () => {
     const r = await Promise.all([
-      request("/api/checkin", c, { id }, b.csrf),
-      request("/api/checkin", m, { id }, admin.csrf),
+      request("/api/checkin", c, { id, revision: 0 }, b.csrf),
+      request("/api/checkin", m, { id, revision: 0 }, admin.csrf),
     ]);
     assert.deepEqual(r.map((x) => x.status).sort(), [200, 409]);
     assert.equal(
