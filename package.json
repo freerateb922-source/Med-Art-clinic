@@ -1,11 +1,12 @@
 {
   "name": "med-art-clinic-management",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "",
   "scripts": {
     "build": "tsc && mkdir -p dist/www && cp public/* dist/www/ && cp node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2 dist/www/en.woff2 && cp node_modules/@fontsource-variable/cairo/files/cairo-arabic-wght-normal.woff2 dist/www/ar.woff2 && esbuild app.tsx --bundle --minify --outfile=dist/www/app.js",
     "demo": "npm run build && node dist/server.js --demo",
     "start": "node dist/server.js",
+    "test:postgres": "npm run build && bash tests/postgres.sh",
     "test": "npm run build && node --test --test-concurrency=1 test.mjs tests/upgrade.mjs"
   },
   "keywords": [],

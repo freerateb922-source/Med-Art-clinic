@@ -18,3 +18,6 @@ Added employee registration, account activation, role editing and assignment, fo
 
 ## 0.10
 Added opt-in encrypted local backups, automatic isolated verification, administrative monitoring, offline recovery and a synthetic pre-upgrade test. Migration 010 adds access controls and run history.
+
+## 0.11
+Serialized PostgreSQL migration startup, moved schema creation to migration mode, extracted the check-in transaction and added isolated concurrent PostgreSQL tests with a cold recovery comparison.

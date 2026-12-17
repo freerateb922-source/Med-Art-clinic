@@ -42,7 +42,10 @@ export async function database(demo: boolean, capture?: (db: PGlite) => void) {
       );
   } else {
     if (!process.env.DATABASE_URL) throw Error("Missing database");
-    const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+    const pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+      allowExitOnIdle: true,
+    });
     run = async (fn) => {
       const c = await pool.connect();
       try {
@@ -61,9 +64,11 @@ export async function database(demo: boolean, capture?: (db: PGlite) => void) {
     };
   }
   await run(async (q) => {
-    await q(
-      "create table if not exists migrations(name text primary key,digest text not null)",
-    );
+    if (!demo) await q("select pg_advisory_xact_lock(136441, 11)");
+    if (demo || process.argv.includes("--migrate"))
+      await q(
+        "create table if not exists migrations(name text primary key,digest text not null)",
+      );
     for (const f of readdirSync("migrations")
       .filter((f) => f.endsWith(".sql"))
       .sort()) {
@@ -130,4 +135,33 @@ export function exclusive<T>(db: PGlite, fn: () => Promise<T>): Promise<T> {
     ),
   );
   return next;
+}
+
+export async function checkIn(
+  q: Query,
+  actor: number,
+  id: number,
+  revision: number,
+  audit: (s: string) => Promise<unknown>,
+): Promise<[number, unknown]> {
+  if (
+    !Number.isInteger(revision) ||
+    revision < 0 ||
+    revision > 2147483647 ||
+    id < 1 ||
+    id > 2147483647
+  )
+    return [400, null];
+  const [a] = await q(
+    "update appointments set status='arrived',revision=revision+1 where id=$1 and revision=$2 and status in ('booked','confirmed') and (starts at time zone 'Asia/Dubai')::date=(now() at time zone 'Asia/Dubai')::date returning id",
+    [id, revision],
+  );
+  if (!a) return [409, null];
+  await q(
+    "insert into history(appointment,status,actor) values($1,'arrived',$2)",
+    [a.id, actor],
+  );
+  await createVisit(q, a);
+  await audit("checkin #" + a.id);
+  return [200, true];
 }

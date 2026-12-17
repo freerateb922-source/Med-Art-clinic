@@ -1,4 +1,4 @@
-# Med Art Clinic Management System • 0.10
+# Med Art Clinic Management System • 0.11
 Local synthetic evaluation only. Keep Zavvis as the official clinical record. Never enter real information.
 
 Use Node.js 24 and npm on Linux, macOS or WSL. From the extracted project folder run
@@ -39,3 +39,6 @@ Sign out everywhere ends sessions without disabling the account. Disable login t
 
 ## 0.10 · Local recovery
 See BACKUP_RECOVERY.md before configuring a synthetic demo. Set BACKUP_DIR outside the checkout, BACKUP_KEY and a separate CONSENT_KEY through the process environment. Use the existing consent key for any existing documents. Administrator → Backups shows status, previous checks and a manual run button when configured. Restore is intentionally offline. No backup files or keys belong in Git. This implementation is limited to PGlite.
+
+## 0.11 · PostgreSQL concurrency
+Use npm run test:postgres in an isolated local environment. See POSTGRES_TESTS.md for prerequisites, measured results, cold restore checks and limits. No external infrastructure or real data required.

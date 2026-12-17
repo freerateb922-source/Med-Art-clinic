@@ -16,7 +16,7 @@ import express, { type Response, type Request } from "express";
 import helmet from "helmet";
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import * as oidc from "openid-client";
-import { createVisit, database, board, hash } from "./db.js";
+import { checkIn, database, board, hash } from "./db.js";
 @Module({})
 class Foundation {}
 const demo = process.argv.includes("--demo");
@@ -407,18 +407,7 @@ api.use("/api", async (req, res) => {
         u.rights.includes("checkin") &&
         Number.isSafeInteger(req.body?.id)
       ) {
-        const [a] = await q(
-          "update appointments set status='arrived',revision=revision+1 where id=$1 and revision=$2 and status in ('booked','confirmed') and (starts at time zone 'Asia/Dubai')::date=(now() at time zone 'Asia/Dubai')::date returning id",
-          [req.body.id, req.body.revision],
-        );
-        if (!a) return [409, null];
-        await q(
-          "insert into history(appointment,status,actor) values($1,'arrived',$2)",
-          [a.id, u.id],
-        );
-        await createVisit(q, a);
-        await audit("checkin #" + a.id);
-        return [200, true];
+        return checkIn(q, u.id, req.body.id, req.body.revision, audit);
       }
     }
     await audit("denied");
