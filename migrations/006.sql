@@ -1,0 +1,17 @@
+insert into roles values ('Consent Reviewer');
+insert into permissions values ('consent.review'),('consent.issue'),('consent.read'),('consent.upload'),('consent.download');
+insert into grants_map values ('Super Administrator','consent.manage'),('Super Administrator','consent.download'),('Medical Director','consent.approve'),('Consent Reviewer','consent.review'),('Receptionist','consent.issue'),('Receptionist','consent.read'),('Receptionist','consent.upload'),('Receptionist','document.print');
+create table templates(id int generated always as identity primary key);
+create table versions(id int generated always as identity primary key,template int not null references templates,version int not null,content jsonb not null,author int not null references accounts,created timestamptz not null default now(),unique(template,version));
+create table required_forms(version int references versions,service int references services,primary key(version,service));
+create table approvals(version int references versions,actor int not null references accounts,stage text check(stage in ('medical','review')),at timestamptz not null default now(),primary key(version,stage),unique(version,actor));
+create table releases(version int primary key references versions,template int not null references templates,actor int not null references accounts,issued timestamptz not null default now(),retired timestamptz);
+create unique index one_current on releases(template) where retired is null;
+create table issued_forms(id int generated always as identity primary key,ref text not null unique,visit int not null references visits,version int not null references releases,actor int not null references accounts,issued timestamptz not null default now(),snapshot bytea not null,pdf bytea not null,digest text not null,unique(visit,version));
+create table signed_forms(form int primary key references issued_forms,actor int not null references accounts,uploaded timestamptz not null default now(),payload bytea not null,mime text not null,digest text not null);
+create function immutable_consent() returns trigger language plpgsql as $$ begin raise exception 'immutable consent record'; end $$;
+create trigger immutable_versions before update or delete on versions for each row execute function immutable_consent();
+create trigger immutable_issued before update or delete on issued_forms for each row execute function immutable_consent();
+create trigger immutable_signed before update or delete on signed_forms for each row execute function immutable_consent();
+create trigger immutable_approvals before update or delete on approvals for each row execute function immutable_consent();
+create trigger immutable_required before update or delete on required_forms for each row execute function immutable_consent();

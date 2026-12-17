@@ -1,9 +1,10 @@
-# Med Art Clinic Management System • 0.1
+# Med Art Clinic Management System • 0.6
 Local synthetic evaluation only. Keep Zavvis as the official clinical record. Never enter real information.
 
 Use Node.js 24 and npm on Linux, macOS or WSL. From the extracted project folder run
 
     npm ci
+    npx playwright-core install chromium
     npm test
     npm run demo
 
@@ -19,3 +20,6 @@ Use Timeline to select the date and doctor, then + for a half-hour start or New 
 
 ### 0.5 Administration
 Sign in as the local Manager. In Administration create specialties and categories, then doctors and services. Check eligible providers explicitly. Select the calendar icon on a doctor to set hours for each weekday. Leave ranges include both dates. Adjacent days off are displayed and restored as one range. Reception has no catalog administration access. The price history uses AED and Dubai time. Use synthetic images and information only.
+
+## 0.6 · Consent forms
+Alternatively export CHROMIUM pointing to a compatible local Chromium executable before tests and startup. Use a fresh synthetic test database for the sample. Manager can add a bilingual template and assign services in Consent Forms → Templates. A sample consultation draft is included. Sign in separately as Medical Director and Consent Reviewer to preview the sample and record both approvals. Return as Manager and activate. Select MA-P-000001 and the consultation visit, complete the reference, preview, issue, download and print. Only attach synthetic fixtures when testing permanent upload. Demo identities share a temporary password. No actual clinical approvals are represented.

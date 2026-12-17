@@ -1,3 +1,4 @@
+import { consent } from "./consent.js";
 import { catalog } from "./catalog.js";
 import { schedule } from "./schedule.js";
 import { patients } from "./patients.js";
@@ -74,6 +75,12 @@ api.use((req, res, next) => {
   next();
 });
 api.post("/api/settings", express.json({ limit: "3mb" }));
+api.post("/api/consent/upload", express.json({ limit: "7mb" }));
+api.post("/api/consent/draft", express.json({ limit: "80kb" }));
+api.post(
+  ["/api/consent/issue", "/api/consent/preview"],
+  express.json({ limit: "40kb" }),
+);
 api.post("/api/catalog/save", express.json({ limit: "3mb" }));
 api.use(express.json({ limit: "16kb" }));
 const options = {
@@ -181,7 +188,13 @@ if (demo) {
     }
     return session(
       res,
-      req.body.role === "manager" ? "demo-manager" : "demo-reception",
+      req.body.role === "director"
+        ? "demo-director"
+        : req.body.role === "reviewer"
+          ? "demo-reviewer"
+          : req.body.role === "manager"
+            ? "demo-manager"
+            : "demo-reception",
     );
   });
 } else if (provider) {
@@ -240,6 +253,16 @@ api.use("/api", async (req, res) => {
     const audit = (event: string) =>
       q("insert into audit(actor,event) values($1,$2)", [u.id, event]);
 
+    if (req.method === "POST" && req.path.startsWith("/consent/"))
+      return consent(q, u, req.path.slice(9), req.body, audit);
+    if (
+      action === "GET /board" &&
+      !u.rights.includes("patient.view") &&
+      u.rights.some((r: string) =>
+        ["consent.approve", "consent.review", "consent.manage"].includes(r),
+      )
+    )
+      return [200, { ...u, reviewOnly: true, patients: [] }];
     if (req.method === "POST" && req.path.startsWith("/catalog/"))
       return catalog(q, u, req.path, req.body, audit);
     if (req.method === "POST" && req.path.startsWith("/schedule/"))

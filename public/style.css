@@ -1224,3 +1224,63 @@ button.person:hover {
 .catalog details {
   cursor: pointer;
 }
+.review-only {
+  max-width: 980px;
+  margin: 3vh auto;
+  min-height: 90vh;
+}
+.consents fieldset {
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.consents .box,
+.consents .title,
+.consents .box p,
+.consents details {
+  margin-block: 14px;
+}
+.consents input[type="checkbox"] {
+  display: inline;
+  margin: 0 7px;
+  width: 17px;
+  height: 17px;
+  accent-color: #145c43;
+  vertical-align: middle;
+  padding: 0;
+}
+.consents textarea,
+.consents .calrow input:not([type="checkbox"]) {
+  font: inherit;
+  line-height: 1.65;
+  padding: 10px;
+  resize: vertical;
+  background: var(--paper);
+  color: var(--text);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+}
+.consents .fields > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.consents .calrow {
+  flex-wrap: wrap;
+}
+.consents .stored {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.consents summary {
+  cursor: pointer;
+  color: var(--green);
+}
+.consents select {
+  max-width: 100%;
+}
+.consents .title,
+.review-only .title {
+  flex-wrap: wrap;
+}

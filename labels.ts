@@ -262,3 +262,50 @@ Object.assign(labels, {
   general: "General|عام",
   noPrice: "No access to prices|لا توجد صلاحية للأسعار",
 });
+Object.assign(labels, {
+  director: "Medical Director|المدير الطبي",
+  reviewer: "Consent reviewer|مراجع الموافقات",
+  medical: "Medical approval|الاعتماد الطبي",
+  review: "Reviewer approval|اعتماد المراجع",
+  templates: "Templates|القوالب",
+  draft: "Save draft|حفظ مسودة",
+  activate: "Activate|تفعيل",
+  retire: "Retire|إيقاف",
+  live: "Active|مفعّل",
+  pending: "Draft|مسودة",
+  retired: "Retired|متوقف",
+  newTemplate: "New template|قالب جديد",
+  nextVersion: "New version|إصدار جديد",
+  textEn: "English content|النص الإنجليزي",
+  textAr: "Arabic content|النص العربي",
+  field: "Add field|إضافة حقل",
+  required: "Required|إلزامي",
+  remove: "Remove|إزالة",
+  issue: "Issue PDF|إصدار PDF",
+  chooseVisit: "Select visit|اختيار الزيارة",
+  noVisit:
+    "No visit recorded. Check in the patient first.|لا توجد زيارة مسجلة. سجّل وصول المريض أولاً.",
+  noActive:
+    "No active template for this service.|لا يوجد قالب مفعّل لهذه الخدمة.",
+  issued: "Issued forms|النماذج الصادرة",
+  preview: "Preview PDF|معاينة PDF",
+  pdf: "Open PDF for printing|فتح PDF للطباعة",
+  upload: "Upload signed copy|رفع النسخة الموقّعة",
+  signed: "Download signed copy|تنزيل النسخة الموقّعة",
+  attached: "Scan stored|تم حفظ النسخة",
+  unsigned: "Awaiting signature|بانتظار التوقيع",
+  training:
+    "Training only · No clinical use|للتجربة فقط · غير مخصص للاستخدام الطبي",
+  signatureHelp:
+    "Check the patient and reference before attaching the signed scan. PDF, PNG or JPEG up to 5 MB. Upload is permanent.|طابق المريض والمرجع قبل حفظ النسخة الموقعة نهائياً. PDF أو PNG أو JPEG حتى ٥ ميغابايت.",
+  consentError:
+    "Could not complete the action. Check the inputs and refresh the record.|تعذّر إتمام العملية. راجع البيانات وحدّث السجل.",
+  templateInfo:
+    "Approval requires a medical director and a separate reviewer. Each save creates a new version.|يلزم اعتماد المدير الطبي ومراجع مستقل. كل عملية حفظ تنشئ إصداراً جديداً.",
+  alreadyIssued:
+    "This version has already been issued for this visit.|صدر هذا الإصدار لهذه الزيارة مسبقاً.",
+  viewTemplate: "Review content|مراجعة المحتوى",
+  saveScan: "Confirm permanent upload|تأكيد الحفظ النهائي",
+  both: "Two approvals|اعتمادان",
+  downloadPdf: "Download PDF|تنزيل PDF",
+});

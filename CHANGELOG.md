@@ -3,3 +3,6 @@
 0.3 Registration, duplicate review, required field configuration, role-aware profiles and visit history.
 0.4 Added calendar, scheduling, audited status changes, appointment conflicts and working hours.
 0.5 Administrative catalog, photo uploads, doctor schedules, leave ranges, price history and booking price preservation.
+
+## 0.6
+Added bilingual consent review, version control, A4 PDF generation, visit archive and encrypted attachments. Migration 006 and local-only fixtures included.

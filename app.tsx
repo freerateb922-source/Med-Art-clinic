@@ -1,3 +1,4 @@
+import { Forms } from "./forms.js";
 import { Catalog } from "./catalog-ui.js";
 import { Timeline } from "./timeline.js";
 import { Registration, Profile, Identity, RulesPanel } from "./patient-ui.js";
@@ -81,6 +82,7 @@ type Row = {
   followup?: boolean;
 };
 type Board = {
+  reviewOnly?: boolean;
   rules: { required: string[]; revision: number };
   patients: Row[];
   appointments: Row[];
@@ -92,6 +94,7 @@ type Board = {
   rights: string[];
 };
 function App() {
+  const [formPatient, formFor] = state(0);
   const [launch, launchSet] = state<{
     id?: number;
     patient?: number;
@@ -169,6 +172,7 @@ function App() {
   );
   function go(k: string) {
     launchSet({});
+    formFor(0);
     P(k);
     H("");
     Q("");
@@ -279,7 +283,9 @@ function App() {
               <p>{t("demo")}</p>
               <label>
                 {t("role")}
-                <select name="role">
+                <select name="role" defaultValue="manager">
+                  <option value="director">{t("director")}</option>
+                  <option value="reviewer">{t("reviewer")}</option>
                   <option value="manager">{t("manager")}</option>
                   <option value="reception">{t("reception")}</option>
                 </select>
@@ -304,6 +310,35 @@ function App() {
           {credit}
         </form>
       </div>
+    );
+  const forms = (
+    <Forms
+      api={api}
+      ar={ar}
+      t={t}
+      initial={formPatient}
+      patients={b.patients}
+      rights={b.rights}
+    />
+  );
+  if (b.reviewOnly)
+    return (
+      <main className="review-only">
+        <div className="title">
+          <h1>{b.name}</h1>
+          {toggle}
+          <button
+            onClick={async () => {
+              await api("/api/logout", {});
+              location.reload();
+            }}
+          >
+            {t("logout")}
+          </button>
+        </div>
+        {forms}
+        {credit}
+      </main>
     );
   const a = b.appointments,
     by = (...keys: string[]) => a.filter((r) => keys.includes(r.status!));
@@ -387,6 +422,7 @@ function App() {
                 "doctors",
                 "settings",
               ].includes(k) ||
+              (k === "forms" && b.rights.includes("consent.read")) ||
               (k === "admin" && (audit || b.rights.includes("catalog.manage")));
             return (
               <React.Fragment key={k}>
@@ -517,6 +553,19 @@ function App() {
             open={open}
             interval={c.refresh}
           />
+        )}
+        {page === "forms" && forms}
+        {page === "profile" && b.rights.includes("consent.read") && (
+          <button
+            className="selected"
+            onClick={() => {
+              go("forms");
+              formFor(patient);
+            }}
+          >
+            <FileSignature />
+            {t("forms")}
+          </button>
         )}
         {page === "profile" && b.rights.includes("appointment.create") && (
           <button

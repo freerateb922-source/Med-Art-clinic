@@ -1,6 +1,6 @@
 {
   "name": "med-art-clinic-management",
-  "version": "0.1.0",
+  "version": "0.6.0",
   "description": "",
   "scripts": {
     "build": "tsc && mkdir -p dist/www && cp public/* dist/www/ && cp node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2 dist/www/en.woff2 && cp node_modules/@fontsource-variable/cairo/files/cairo-arabic-wght-normal.woff2 dist/www/ar.woff2 && esbuild app.tsx --bundle --minify --outfile=dist/www/app.js",
@@ -29,7 +29,9 @@
     "helmet": "^9.0.0",
     "lucide-react": "^1.93.0",
     "openid-client": "^6.9.1",
+    "pdf-lib": "^1.17.1",
     "pg": "^8.23.1",
+    "playwright-core": "^1.66.0",
     "prettier": "^3.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

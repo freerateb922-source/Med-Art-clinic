@@ -50,6 +50,90 @@ test("local foundation API", async (t) => {
     b = await board(c),
     admin = await board(m);
   await t.test(
+    "approval separation, bilingual PDF, patient binding, immutable versions and signed scan",
+    async () => {
+      const director = await login("director"),
+        review = await login("reviewer");
+      const auth = new Map([
+        [c, b],
+        [m, admin],
+        [director, await board(director)],
+        [review, await board(review)],
+      ]);
+      assert.deepEqual(auth.get(director).patients, []);
+      const post = async (role, path, data, expected = 200) => {
+        const res = await request(
+          "/api/consent/" + path,
+          role,
+          data,
+          auth.get(role).csrf,
+        );
+        assert.equal(res.status, expected, path);
+        return res.json();
+      };
+      const content = {
+        en: "Consultation · Training sample",
+        ar: "استشارة تجريبية",
+        textEn:
+          "This sample demonstrates bilingual printing and handwritten signature spaces. It contains no approved medical or legal terms.",
+        textAr:
+          "هذا نموذج تجريبي لاختبار الطباعة باللغتين ومساحات التوقيع اليدوي. لا يتضمن أي نص طبي أو قانوني معتمد.",
+        fields: [{ en: "Reference", ar: "المرجع", required: true }],
+      };
+      const draft = { content, services: [1] };
+      await post(c, "draft", draft, 403);
+      const { id: version } = await post(m, "draft", draft);
+      await post(m, "activate", { version }, 409);
+      await post(m, "medical", { version }, 403);
+      await post(director, "medical", { version });
+      await post(review, "review", { version });
+      await post(m, "activate", { version });
+      const { visits } = await post(c, "record", { patient: 1 });
+      const req = {
+        visit: visits[0].visit,
+        patient: 1,
+        version,
+        values: ["QA-06"],
+      };
+      await post(c, "issue", { ...req, patient: 2 }, 400);
+      await post(c, "issue", { ...req, values: [""] }, 400);
+      if (!process.env.CHROMIUM && !process.env.RUN_PDF_TESTS) {
+        return;
+      }
+      const issued = await post(c, "issue", req);
+      const form = { ...issued, patient: 1 };
+      await post(c, "issue", req, 409);
+      const pdf = await post(c, "pdf", form);
+      assert.equal(
+        Buffer.from(pdf.bytes, "base64").subarray(0, 5).toString(),
+        "%PDF-",
+      );
+      if (process.env.SAMPLE_OUT)
+        (await import("node:fs")).writeFileSync(
+          process.env.SAMPLE_OUT,
+          Buffer.from(pdf.bytes, "base64"),
+        );
+      await post(c, "pdf", { ...form, patient: 2 }, 404);
+      const row = (await post(m, "list", {})).versions[0];
+      await post(m, "draft", {
+        ...draft,
+        content: { ...content, en: "Updated title" },
+        template: row.template,
+        base: 1,
+      });
+      await post(m, "retire", { version });
+      assert.equal((await post(c, "pdf", form)).bytes, pdf.bytes);
+      await post(c, "upload", { ...form, bytes: "QkFE" }, 400);
+      const scan = (await import("node:fs"))
+        .readFileSync("public/logo.png")
+        .toString("base64");
+      await post(c, "upload", { ...form, bytes: scan });
+      await post(c, "upload", { ...form, bytes: scan }, 409);
+      await post(c, "signed", form, 403);
+      assert.equal((await post(m, "signed", form)).bytes, scan);
+    },
+  );
+  await t.test(
     "catalog, exact price, eligibility, leave, archive, stale writes",
     async () => {
       const list = async () =>
