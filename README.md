@@ -1,4 +1,4 @@
-# Med Art Clinic Management System • 0.8
+# Med Art Clinic Management System • 0.9
 Local synthetic evaluation only. Keep Zavvis as the official clinical record. Never enter real information.
 
 Use Node.js 24 and npm on Linux, macOS or WSL. From the extracted project folder run
@@ -31,3 +31,8 @@ In a synthetic local demo use Manager → Billing & Payments. Find Lara, select 
 Use Manager → Reports. Select the comprehensive workbook or an individual report. Day, month to date, year to date and inclusive Dubai date ranges are available. Changing report type clears dimension filters. For individual reports choose export columns. In Payments or Payment methods, select the collection method. Patient directory includes all registrations. New patients uses registration date and is excluded from comprehensive exports with appointment filters. Print and export on approved workstations only. Use synthetic data for evaluation.
 
 Scheduled counts include cancellations. Attendance counts appointments with a visit. Appointment status reflects the current state. Returning visits have an earlier check-in. Procedures count starts. Booked value excludes cancelled and no-show appointments. Invoices use issue dates. Collections include deposits and use posting dates. Net collections subtract refunds. Balances include older invoices through the selected end date. Payment state uses the same cutoff. Changing time periods can legitimately yield different invoice and collection totals. Refresh before comparison because exports re-query live records.
+
+## 0.9 · Employees and access
+In the isolated demo, choose Manager → Administration → Roles & permissions. Create a role, then select Employees → Add employee. Saving without login creates a staff record only. To test sign-in, enable both employee and account, provide a unique synthetic subject like staff-test01 and assign roles. In another browser context choose Custom employee and enter that ID and the same disposable demo password. Ordinary desk access needs both daily.view and patient.view. Add further rights selectively. Finance, template review and administration have restricted workspaces. An account with no supported workspace sees a message and can sign out.
+
+Sign out everywhere ends sessions without disabling the account. Disable login to block new sessions or deactivate the employee to block the linked account independently. Review Access history for recent changes, including affected roles and sessions. A role edit affects every member. Assignments combine permissions. The Super Administrator role and the signed-in administrator's own employee entry are protected. Never use demo accounts for real operations.

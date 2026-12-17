@@ -1531,3 +1531,134 @@ button.person:hover {
     grid-column: 1/-1;
   }
 }
+.staff fieldset {
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+.staff .title,
+.staff-row,
+.staff-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.staff .title .primary {
+  background: var(--accent);
+  color: white;
+  padding: 10px 16px;
+}
+.staff .title {
+  margin-bottom: 14px;
+}
+.staff .staff-row label,
+.staff-grid label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.staff .staff-row label {
+  margin-inline-end: 14px;
+}
+.staff input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+  flex: none;
+}
+.staff .staff-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 9px;
+  margin: 16px 0;
+}
+.staff-grid label {
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  padding: 12px;
+  border-radius: 12px;
+  font-weight: 500;
+}
+.staff-grid label:has(input:checked) {
+  background: var(--soft);
+  color: var(--green);
+  font-weight: 700;
+}
+.staff summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--green);
+  overflow-wrap: anywhere;
+}
+.staff details[open] summary {
+  margin-bottom: 12px;
+}
+.staff .staff-tags {
+  max-width: 240px;
+  gap: 5px;
+  white-space: normal;
+}
+.staff-tags span {
+  padding: 5px 9px;
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.staff td:first-child {
+  max-width: 200px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.staff td button,
+.staff-role button {
+  font-size: 13px;
+  color: var(--green);
+  padding: 7px;
+}
+.staff-role,
+.staff-event {
+  padding: 13px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.staff-role {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1.3fr 90px;
+  align-items: center;
+  gap: 12px;
+}
+.staff-role > span,
+.staff small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.staff [role="status"] {
+  color: var(--green);
+}
+.staff [role="alert"] {
+  color: #b65c36;
+}
+@media (max-width: 720px) {
+  .staff-role {
+    grid-template-columns: 1fr 1fr;
+  }
+  .staff-role details {
+    grid-column: 1/-1;
+  }
+}
+.staff form p {
+  margin-top: 10px;
+  line-height: 1.6;
+}
+main > .tabs {
+  gap: 4px;
+}
+main > .tabs button {
+  padding: 8px 10px;
+  font-size: 13px;
+}

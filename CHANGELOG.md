@@ -12,3 +12,6 @@ Added visit invoicing, payment methods, deposits, collection and refund entries,
 
 ## 0.8
 Added reports, genuine XLSX export with scoped columns, current status filters, end-date balances and an export log. Migration 008 adds permission definitions and indexes.
+
+## 0.9
+Added employee registration, account activation, role editing and assignment, forced sign-out, restricted workspace selection and access history. Migration 009 preserves existing accounts and grants.

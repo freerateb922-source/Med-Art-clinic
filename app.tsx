@@ -84,8 +84,8 @@ type Row = {
   followup?: boolean;
 };
 type Board = {
-  financeOnly?: boolean;
-  reviewOnly?: boolean;
+  limited?: boolean;
+  job: string;
   rules: { required: string[]; revision: number };
   patients: Row[];
   appointments: Row[];
@@ -97,6 +97,7 @@ type Board = {
   rights: string[];
 };
 function App() {
+  const [customLogin, custom] = state(false);
   const [formPatient, formFor] = state(0);
   const [launch, launchSet] = state<{
     id?: number;
@@ -194,6 +195,10 @@ function App() {
       body: data ? JSON.stringify(data) : undefined,
     });
     if (!r.ok) {
+      if (url.startsWith("/api/staff/") && r.status === 409)
+        throw Error((await r.json()).reason);
+      if (url.startsWith("/api/staff/") && r.status === 403)
+        throw Error("denied");
       if (
         r.status === 409 &&
         (url.startsWith("/api/schedule/") || url.startsWith("/api/catalog/"))
@@ -286,7 +291,12 @@ function App() {
               <p>{t("demo")}</p>
               <label>
                 {t("role")}
-                <select name="role" defaultValue="manager">
+                <select
+                  name="role"
+                  defaultValue="manager"
+                  onChange={(e) => custom(e.target.value === "staff")}
+                >
+                  <option value="staff">{t("staffDemo")}</option>
                   <option value="director">{t("director")}</option>
                   <option value="accountant">{t("finAccountant")}</option>
                   <option value="reviewer">{t("reviewer")}</option>
@@ -294,6 +304,18 @@ function App() {
                   <option value="reception">{t("reception")}</option>
                 </select>
               </label>
+              {customLogin && (
+                <label>
+                  {t("staffDemoId")}
+                  <input
+                    name="subject"
+                    type="text"
+                    required
+                    autoComplete="off"
+                    dir="ltr"
+                  />
+                </label>
+              )}
               <label>
                 {t("password")}
                 <input
@@ -338,7 +360,50 @@ function App() {
   const reports = b.rights.includes("report.view") && (
     <Reports patients={b.patients} api={api} t={t} ar={ar} rights={b.rights} />
   );
-  if (b.reviewOnly || b.financeOnly)
+  const canAdmin = b.rights.some((k) =>
+    ["users.manage", "catalog.manage", "audit.view"].includes(k),
+  );
+  const canForms =
+    (b.rights.includes("patient.view") && b.rights.includes("consent.read")) ||
+    b.rights.some((k) =>
+      ["consent.approve", "consent.review", "consent.manage"].includes(k),
+    );
+  if (b.limited) {
+    const panels: Record<string, React.ReactNode> = {};
+    if (b.rights.includes("finance.view")) panels.billing = billing;
+    if (canForms) panels.forms = forms;
+    if (canAdmin)
+      panels.admin = (
+        <Catalog
+          t={t}
+          ar={ar}
+          today={b.today}
+          rights={b.rights}
+          api={api}
+          refresh={() => load(true)}
+        />
+      );
+    if (
+      reports &&
+      (b.rights.includes("finance.view") || b.rights.includes("patient.view"))
+    )
+      panels.reports = reports;
+    if (b.rights.includes("settings.manage"))
+      panels.settings = (
+        <Editor
+          key={b.prefs.revision}
+          saved={b.prefs}
+          t={t}
+          ar={ar}
+          save={async (data) => {
+            const prefs = await api("/api/settings", data);
+            set((old) => (old ? { ...old, prefs } : old));
+            return prefs;
+          }}
+        />
+      );
+    const keys = Object.keys(panels);
+    const active = keys.includes(page) ? page : keys[0];
     return (
       <main className="review-only">
         <div className="title">
@@ -353,24 +418,24 @@ function App() {
             {t("logout")}
           </button>
         </div>
-        {b.financeOnly ? (
-          <>
-            {reports && (
+        {keys.length > 1 && (
+          <div className="tabs">
+            {keys.map((k) => (
               <button
-                className="selected"
-                onClick={() => go(page === "reports" ? "billing" : "reports")}
+                key={k}
+                className={k === active ? "selected" : ""}
+                onClick={() => go(k)}
               >
-                {t(page === "reports" ? "billing" : "reports")}
+                {t(k)}
               </button>
-            )}
-            {page === "reports" ? reports : billing}
-          </>
-        ) : (
-          forms
+            ))}
+          </div>
         )}
+        {panels[active] || <p>{t("staffNoAccess")}</p>}
         {credit}
       </main>
     );
+  }
   const a = b.appointments,
     by = (...keys: string[]) => a.filter((r) => keys.includes(r.status!));
   const groups: Record<string, Row[]> = {
@@ -455,8 +520,8 @@ function App() {
               ].includes(k) ||
               (k === "reports" && !!reports) ||
               (k === "billing" && b.rights.includes("finance.view")) ||
-              (k === "forms" && b.rights.includes("consent.read")) ||
-              (k === "admin" && (audit || b.rights.includes("catalog.manage")));
+              (k === "forms" && canForms) ||
+              (k === "admin" && canAdmin);
             return (
               <React.Fragment key={k}>
                 <button
@@ -493,7 +558,16 @@ function App() {
             <b className="avatar">{b.name[0]}</b>
             <div>
               {b.name}
-              <em>{t(audit ? "manager" : "reception")}</em>
+              <em>
+                {b.job ||
+                  t(
+                    audit
+                      ? "manager"
+                      : b.rights.includes("checkin")
+                        ? "reception"
+                        : "user",
+                  )}
+              </em>
             </div>
             <button
               title={t("logout")}

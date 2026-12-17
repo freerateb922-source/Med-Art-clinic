@@ -1,3 +1,4 @@
+import { Staff } from "./staff-ui.js";
 import { useEffect, useState as use } from "react";
 import { Plus, PenLine, Search, X, CalendarDays } from "lucide-react";
 type Item = {
@@ -13,7 +14,15 @@ type Item = {
   photo?: string;
 };
 type Tab =
-  "doctors" | "services" | "categories" | "specialties" | "leave" | "audit";
+  | "doctors"
+  | "services"
+  | "categories"
+  | "specialties"
+  | "leave"
+  | "audit"
+  | "staff"
+  | "accessRoles"
+  | "accessHistory";
 type Data = Record<
   "doctors" | "services" | "categories" | "specialties",
   Item[]
@@ -31,7 +40,7 @@ type Props = {
   rights: string[];
   today: string;
   refresh: () => Promise<void>;
-  timeline: (id: number) => void;
+  timeline?: (id: number) => void;
 };
 const money = (s: string) =>
   s.padStart(3, "0").slice(0, -2) + "." + s.padStart(3, "0").slice(-2);
@@ -46,7 +55,9 @@ export function Catalog({
 }: Props) {
   const allowed = rights.includes("catalog.manage"),
     pricing = rights.includes("price.manage");
-  const [tab, T] = use<Tab>(allowed ? "doctors" : "audit"),
+  const [tab, T] = use<Tab>(
+      allowed ? "doctors" : rights.includes("users.manage") ? "staff" : "audit",
+    ),
     [data, S] = use<Data>(),
     [edit, A] = use<Partial<Item>>(),
     [msg, M] = use(""),
@@ -86,6 +97,11 @@ export function Catalog({
   const tabs: Tab[] = [];
   if (allowed) tabs.push("doctors", "services", "specialties", "categories");
   if (allowed && rights.includes("schedule.manage")) tabs.push("leave");
+  if (rights.includes("users.manage")) {
+    tabs.push("staff", "accessRoles");
+    if (rights.includes("roles.manage") || rights.includes("audit.view"))
+      tabs.push("accessHistory");
+  }
   if (rights.includes("audit.view")) tabs.push("audit");
   const nav = (
     <div className="tabs">
@@ -116,6 +132,13 @@ export function Catalog({
       )}
     </div>
   );
+  if (tab === "staff" || tab === "accessRoles" || tab === "accessHistory")
+    return (
+      <>
+        {nav}
+        <Staff key={tab} api={api} t={t} rights={rights} tab={tab} />
+      </>
+    );
   if (tab === "audit")
     return (
       <>
@@ -551,15 +574,18 @@ export function Catalog({
               <span className={"badge " + (x.active ? "" : "cancelled")}>
                 {t(x.active ? "enabled" : "disabledItem")}
               </span>
-              {dr && x.active && rights.includes("schedule.manage") && (
-                <button
-                  title={t("hours")}
-                  aria-label={t("hours") + " " + label(x)}
-                  onClick={() => timeline(x.id)}
-                >
-                  <CalendarDays />
-                </button>
-              )}
+              {dr &&
+                timeline &&
+                x.active &&
+                rights.includes("schedule.manage") && (
+                  <button
+                    title={t("hours")}
+                    aria-label={t("hours") + " " + label(x)}
+                    onClick={() => timeline(x.id)}
+                  >
+                    <CalendarDays />
+                  </button>
+                )}
               {(!svc || pricing) && (
                 <button
                   aria-label={t("editItem") + " " + label(x)}

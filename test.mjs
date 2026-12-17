@@ -658,6 +658,121 @@ test("local foundation API", async (t) => {
       "arrived",
     );
   });
+  await t.test(
+    "staff permissions, conflicting saves, session invalidation and immutable employee identity",
+    async () => {
+      const post = (k, data = {}, cookie = m, csrf = admin.csrf) =>
+        request("/api/staff/" + k, cookie, data, csrf);
+      const list = async () => await (await post("list")).json();
+      assert.equal((await post("list", {}, c, b.csrf)).status, 403);
+      let { revision } = await list();
+      const role = {
+        name: "Front office",
+        rights: ["daily.view", "patient.view"],
+        create: true,
+      };
+      assert.equal(
+        (await post("role", { ...role, revision, rights: ["roles.manage"] }))
+          .status,
+        403,
+      );
+      assert.equal(
+        (
+          await post("role", {
+            ...role,
+            revision,
+            name: "Super Administrator",
+            create: false,
+          })
+        ).status,
+        403,
+      );
+      assert.equal((await post("role", { ...role, revision })).status, 200);
+      const emp = {
+        name: "Synthetic clerk",
+        job: "Reception",
+        active: true,
+        enabled: true,
+        subject: "staff-desk",
+        roles: [role.name],
+      };
+      assert.equal((await post("employee", { ...emp, revision })).status, 409);
+      revision++;
+      assert.equal(
+        (await post("employee", { ...emp, revision, id: 1 })).status,
+        403,
+      );
+      assert.equal(
+        (
+          await post("employee", {
+            ...emp,
+            revision,
+            roles: ["Super Administrator"],
+          })
+        ).status,
+        403,
+      );
+      const outcomes = await Promise.all([
+        post("employee", { ...emp, revision }),
+        post("employee", { ...emp, revision }),
+      ]);
+      assert.deepEqual(outcomes.map((x) => x.status).sort(), [200, 409]);
+      const { id } = await outcomes.find((x) => x.ok).json();
+      revision++;
+      assert.equal((await post("employee", { ...emp, revision })).status, 409);
+      const sign = async () =>
+        request("/login", "", {
+          role: "staff",
+          password,
+          subject: emp.subject,
+        });
+      const staffLogin = async () => {
+        const r = await sign();
+        assert.equal(r.status, 200);
+        return r.headers.get("set-cookie").split(";")[0];
+      };
+      const one = await staffLogin();
+      assert.deepEqual((await board(one)).rights.sort(), role.rights);
+      assert.equal(
+        (
+          await post("role", {
+            ...role,
+            revision,
+            create: false,
+            rights: [...role.rights, "checkin"],
+          })
+        ).status,
+        200,
+      );
+      revision++;
+      assert.equal((await request("/api/board", one)).status, 401);
+      const two = await staffLogin();
+      assert.ok((await board(two)).rights.includes("checkin"));
+      assert.equal((await post("revoke", { id, revision })).status, 200);
+      revision++;
+      assert.equal((await request("/api/board", two)).status, 401);
+      const three = await staffLogin();
+      const edit = { ...emp, subject: "", id };
+      assert.equal(
+        (await post("employee", { ...edit, revision, active: false })).status,
+        200,
+      );
+      revision++;
+      assert.equal((await request("/api/board", three)).status, 401);
+      assert.equal((await sign()).status, 403);
+      assert.equal(
+        (await post("employee", { ...edit, revision, enabled: false })).status,
+        200,
+      );
+      revision++;
+      assert.equal((await sign()).status, 403);
+      assert.equal((await post("employee", { ...edit, revision })).status, 200);
+      const saved = await list();
+      assert.equal(saved.history.length, 7);
+      assert.equal(saved.employees.find((x) => x.id === id).active, true);
+      assert.equal((await request("/api/board", three)).status, 401);
+    },
+  );
   await t.test("logout revokes session", async () => {
     await request("/api/logout", c, {}, b.csrf);
     assert.equal((await request("/api/board", c)).status, 401);
@@ -787,5 +902,109 @@ test("operational report isolation, stable IDs, safe Excel text and append-only 
   await assert.rejects(
     run((q) => q("delete from export_logs")),
     /immutable export log/,
+  );
+});
+
+test("delegation boundaries and preserved cashier history after deactivation", async () => {
+  const { database } = await import("./dist/db.js");
+  const { staff } = await import("./dist/staff.js");
+  const { finance } = await import("./dist/finance.js");
+  if (!process.argv.includes("--test-db")) process.argv.push("--test-db");
+  const run = await database(true);
+  await run(async (q) => {
+    const [cashier] = await q(
+      "select id,employee from accounts where subject='demo-accountant'",
+    );
+    const actor = {
+      id: cashier.id,
+      rights: ["finance.view", "finance.invoice", "finance.collect"],
+    };
+    const noop = async () => {};
+    const [visit] = await q("select id from visits where appointment=1");
+    const key = { visit: visit.id, patient: 1 };
+    const [code, bill] = await finance(
+      q,
+      actor,
+      "invoice",
+      { ...key, agreed: "31.00", discount: "0" },
+      noop,
+    );
+    assert.equal(code, 200);
+    const [ok, tx] = await finance(
+      q,
+      actor,
+      "payment",
+      { ...key, invoice: bill.id, revision: 0, amount: "31.00", method: 1 },
+      noop,
+    );
+    assert.equal(ok, 200);
+    const edit = {
+      revision: 0,
+      id: cashier.employee,
+      name: "Demo Accountant",
+      job: "Cashier",
+      active: false,
+      enabled: true,
+      roles: ["Accountant"],
+    };
+    const limited = { id: 2, rights: ["users.manage"] };
+    assert.equal((await staff(q, limited, "employee", edit, noop))[0], 403);
+    assert.equal(
+      (
+        await staff(
+          q,
+          limited,
+          "role",
+          {
+            revision: 0,
+            name: "Escalation",
+            create: true,
+            rights: ["medical.view"],
+          },
+          noop,
+        )
+      )[0],
+      403,
+    );
+    const owner = { id: 1, rights: ["users.manage", "roles.manage"] };
+    assert.equal((await staff(q, owner, "employee", edit, noop))[0], 200);
+    assert.equal(
+      (await q("select * from effective_permissions where id=$1", [cashier.id]))
+        .length,
+      0,
+    );
+    const [record] = await q(
+      "select t.actor as cashier,i.actor as issuer,t.amount::text from transactions t join invoices i on t.invoice=i.id where t.id=$1",
+      [tx.id],
+    );
+    assert.deepEqual(record, {
+      cashier: cashier.id,
+      issuer: cashier.id,
+      amount: "3100",
+    });
+    const [created, member] = await staff(
+      q,
+      owner,
+      "employee",
+      {
+        name: "Synthetic employee",
+        job: "Office",
+        active: true,
+        roles: [],
+        enabled: false,
+        revision: 1,
+      },
+      noop,
+    );
+    assert.equal(created, 200);
+    assert.equal(
+      (await q("select id from accounts where employee=$1", [member.id]))
+        .length,
+      0,
+    );
+  });
+  await assert.rejects(
+    run((q) => q("delete from access_history")),
+    /immutable access event/,
   );
 });

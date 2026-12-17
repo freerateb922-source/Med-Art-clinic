@@ -1,0 +1,72 @@
+import os
+from playwright.sync_api import sync_playwright
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path=os.environ['CHROMIUM'],args=['--no-sandbox'])
+ errors=[]
+ def login(role):
+  p=b.new_page(viewport={'width':1440,'height':900})
+  p.on('pageerror',lambda e:errors.append(str(e)))
+  p.set_default_timeout(12000)
+  p.goto('http://127.0.0.1:4199')
+  p.select_option('select[name=role]',role)
+  p.fill('input',os.environ['DEMO_PASSWORD']);p.click('form .primary')
+  return p
+ def click(label):
+  p.get_by_role('button',name=label,exact=True).click()
+ def snap(name):
+  p.mouse.move(0,0);p.wait_for_timeout(300)
+  p.screenshot(path='/tmp/MedArt-'+name+'.png')
+ p=login('manager')
+ p.set_viewport_size({'width':1440,'height':1050})
+ click('Administration')
+ click('Roles & permissions')
+ click('New role')
+ p.fill('[name=roleName]','Front Desk')
+ for grant in ['daily.view','patient.view','patient.create','appointment.create','appointment.edit','checkin']:
+  p.check('[value="'+grant+'"]')
+ click('Save changes')
+ p.wait_for_selector('summary:has-text("Front Desk")')
+ click('Employees')
+ click('Add employee')
+ p.fill('[name=displayName]','Rana Noor')
+ p.fill('[name=job]','Receptionist')
+ p.check('[name=create]')
+ p.fill('[name=subject]','staff-rana')
+ p.check('[name=enabled]')
+ p.check('[value="Front Desk"]')
+ snap('Staff-Editor')
+ click('Save changes')
+ p.wait_for_selector('tr:has-text("Rana Noor")')
+ snap('Employees')
+ admin=p
+ p=b.new_page()
+ p.set_default_timeout(10000)
+ p.goto("http://127.0.0.1:4199")
+ p.select_option('[name=role]','staff')
+ p.fill('[name=subject]','staff-rana')
+ p.fill('[name=password]',os.environ['DEMO_PASSWORD'])
+ p.click('form .primary')
+ p.wait_for_selector('nav')
+ assert p.get_by_role('button',name='Administration').is_disabled()
+ assert p.get_by_role('button',name='Billing & Payments').is_disabled()
+ clerk=p
+ p=admin
+ p.locator('tr:has-text("Rana Noor") button').first.click()
+ p.uncheck('[name=enabled]')
+ p.once('dialog',lambda dialog:dialog.accept())
+ click('Save changes')
+ p.wait_for_selector('tr:has-text("Rana Noor"):has-text("Inactive")')
+ clerk.reload()
+ clerk.wait_for_selector('[name=password]')
+ click('Access history')
+ p.locator('.staff-event summary').first.click()
+ assert 'Sessions ended · 1' in p.locator('.staff-event').first.inner_text()
+ p.evaluate("localStorage.lang='ar'")
+ p.reload()
+ click('الإدارة')
+ click('الأدوار والصلاحيات')
+ p.locator('.staff-role:has-text("Front Desk") button').click()
+ p.fill('input[type=search]','')
+ snap('Roles-AR')
+ assert not errors,errors
+ print('Employee onboarding, role selection, deactivation, session termination and audit passed')

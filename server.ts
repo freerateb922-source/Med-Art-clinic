@@ -1,3 +1,4 @@
+import { staff } from "./staff.js";
 import { reports } from "./reports.js";
 import { finance } from "./finance.js";
 import { consent } from "./consent.js";
@@ -100,7 +101,7 @@ async function session(res: Response, sub: string) {
   const key = token();
   const success = await run(async (q) => {
     const [account] = await q(
-      "select a.id from accounts a join employees e on e.id=a.employee where subject=$1 and a.active and e.active",
+      "select a.id from accounts a join employees e on e.id=a.employee where subject=$1 and a.active and e.active for share of a,e",
       [sub],
     );
     if (!account) return false;
@@ -188,6 +189,20 @@ if (demo) {
       await run((q) => q("insert into audit(event) values('denied')"));
       return res.sendStatus(401);
     }
+    if (req.body.role === "staff") {
+      if (
+        typeof req.body.subject !== "string" ||
+        !/^staff-[a-z0-9_-]{2,40}$/.test(req.body.subject)
+      )
+        return res.sendStatus(403);
+      return session(res, req.body.subject);
+    }
+    if (
+      !["manager", "reception", "director", "reviewer", "accountant"].includes(
+        req.body.role,
+      )
+    )
+      return res.sendStatus(403);
     return session(
       res,
       req.body.role === "accountant"
@@ -246,8 +261,12 @@ if (demo) {
 api.use("/api", async (req, res) => {
   const key = hash(read(req, "ma"));
   const [status, value] = await run(async (q): Promise<[number, unknown]> => {
+    // Serialize access changes before session locks, including session revocation.
+    const staffPath = req.method === "POST" && req.path.startsWith("/staff/");
+    if (staffPath)
+      await q("select revision from access_state where singleton for update");
     const [u] = await q(
-      `select a.id,e.name,s.csrf,array(select permission from effective_permissions where id=a.id) rights from sessions s join accounts a on a.id=s.account join employees e on e.id=a.employee where s.hash=$1 and a.active and e.active and s.expires>now() and s.touched>now()-interval '15 minutes' for update of s`,
+      `select a.id,e.name,e.job_title job,s.csrf,array(select permission from effective_permissions where id=a.id) rights from sessions s join accounts a on a.id=s.account join employees e on e.id=a.employee where s.hash=$1 and a.active and e.active and s.expires>now() and s.touched>now()-interval '15 minutes' for update of s`,
       [key],
     );
     if (!u) return [401, null];
@@ -257,26 +276,35 @@ api.use("/api", async (req, res) => {
     const audit = (event: string) =>
       q("insert into audit(actor,event) values($1,$2)", [u.id, event]);
 
+    if (staffPath) return staff(q, u, req.path.slice(7), req.body, audit);
     if (req.method === "POST" && req.path.startsWith("/reports/"))
       return reports(q, u, req.path.slice(9), req.body, audit);
     if (req.method === "POST" && req.path.startsWith("/finance/"))
       return finance(q, u, req.path.slice(9), req.body, audit);
-    if (
-      action === "GET /board" &&
-      !u.rights.includes("patient.view") &&
-      u.rights.includes("finance.view")
-    )
-      return [200, { ...u, financeOnly: true, patients: [] }];
     if (req.method === "POST" && req.path.startsWith("/consent/"))
       return consent(q, u, req.path.slice(9), req.body, audit);
     if (
       action === "GET /board" &&
-      !u.rights.includes("patient.view") &&
-      u.rights.some((r: string) =>
-        ["consent.approve", "consent.review", "consent.manage"].includes(r),
-      )
-    )
-      return [200, { ...u, reviewOnly: true, patients: [] }];
+      !(u.rights.includes("daily.view") && u.rights.includes("patient.view"))
+    ) {
+      const [{ today }] = await q(
+        "select to_char(now() at time zone 'Asia/Dubai','YYYY-MM-DD') today",
+      );
+      const prefs = u.rights.includes("settings.manage")
+        ? snapshot((await q(settingsSQL, []))[0])
+        : undefined;
+      return [
+        200,
+        {
+          ...u,
+          today,
+          prefs,
+          limited: true,
+          financeOnly: u.rights.includes("finance.view"),
+          patients: [],
+        },
+      ];
+    }
     if (req.method === "POST" && req.path.startsWith("/catalog/"))
       return catalog(q, u, req.path, req.body, audit);
     if (req.method === "POST" && req.path.startsWith("/schedule/"))
