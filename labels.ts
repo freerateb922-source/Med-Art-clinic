@@ -513,3 +513,12 @@ Object.assign(labels, {
   bk_visits: "Visits|الزيارات",
 });
 labels.bkmissing = "Archive missing|ملف النسخة مفقود";
+Object.assign(labels, {
+  mfaRequired: "Two-step verification|التحقق بخطوتين",
+  mfaHelp:
+    "Use your staff account and a one-time code on the identity provider’s page.|استخدم حساب الموظف ورمز التحقق المؤقت في صفحة مزوّد الهوية.",
+  mfaDenied: "Sign-in verification failed|لم يكتمل التحقق من الدخول",
+  identityDenied: "Account unavailable|الحساب غير متاح",
+  sessionEnded:
+    "Session ended. Sign in again.|انتهت الجلسة. سجّل الدخول من جديد.",
+});

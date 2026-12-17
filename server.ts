@@ -37,7 +37,8 @@ const derive = (s: string) =>
 const verifier = derive(pass);
 if (
   !demo &&
-  (!origin.startsWith("https://") ||
+  (!origin?.startsWith("https://") ||
+    new URL(origin).origin !== origin ||
     !env.CLIENT_SECRET ||
     !env.ISSUER?.startsWith("https://") ||
     !env.CLIENT_ID)
@@ -50,6 +51,11 @@ const provider = demo
       env.CLIENT_ID!,
       env.CLIENT_SECRET!,
     );
+if (provider) oidc.enableNonRepudiationChecks(provider);
+const sessionCookie = demo ? "ma" : "__Host-ma";
+const flowCookie = "__Host-ma-flow";
+const sessionHash = (value: string) =>
+  hash(demo ? value : JSON.stringify([env.ISSUER, env.CLIENT_ID, value]));
 let local: PGlite | undefined;
 const run = await database(demo, (db) => (local = db));
 const backup = recovery(local, run);
@@ -101,26 +107,31 @@ const read = (r: Request, k: string) =>
     ?.split("; ")
     .find((v) => v.startsWith(k + "="))
     ?.slice(k.length + 1) || "";
-async function session(res: Response, sub: string) {
+async function session(res: Response, sub: string, previous?: string) {
   const key = token();
   const success = await run(async (q) => {
     const [account] = await q(
       "select a.id from accounts a join employees e on e.id=a.employee where subject=$1 and a.active and e.active for share of a,e",
       [sub],
     );
-    if (!account) return false;
+    if (!account) {
+      await q("insert into audit(event) values('identityDenied')");
+      return false;
+    }
+    if (previous)
+      await q("delete from sessions where hash=$1", [sessionHash(previous)]);
     await q(
       "delete from sessions where expires<now() or touched<now()-interval '15 minutes'",
     );
     await q(
       "insert into sessions(hash,account,csrf,expires) values($1,$2,$3,now()+interval '8 hours')",
-      [hash(key), account.id, token()],
+      [sessionHash(key), account.id, token()],
     );
     await q("insert into audit(actor,event) values($1,'login')", [account.id]);
     return true;
   });
   if (!success) return res.sendStatus(403);
-  res.cookie("ma", key, options);
+  res.cookie(sessionCookie, key, { ...options, maxAge: 8 * 3600 * 1000 });
   return demo ? res.json({ ok: true }) : res.redirect("/");
 }
 let attempts = 0;
@@ -228,7 +239,7 @@ if (demo) {
       state = token(),
       nonce = token();
     flows.set(state, { verifier, nonce, time: Date.now() });
-    res.cookie("flow", state, options);
+    res.cookie(flowCookie, state, { ...options, maxAge: 300000 });
     res.redirect(
       oidc.buildAuthorizationUrl(provider, {
         redirect_uri,
@@ -238,32 +249,59 @@ if (demo) {
         code_challenge: await oidc.calculatePKCECodeChallenge(verifier),
         code_challenge_method: "S256",
         acr_values: "2",
+        prompt: "login",
+        max_age: "300",
       }).href,
     );
   });
   api.get("/callback", async (req, res) => {
-    const state = read(req, "flow"),
+    const state = read(req, flowCookie),
       flow = flows.get(state);
     flows.delete(state);
-    res.clearCookie("flow", options);
-    if (!flow || Date.now() - flow.time > 300000) return res.sendStatus(403);
-    const tokens = await oidc.authorizationCodeGrant(
-      provider,
-      new URL(origin + req.originalUrl),
-      {
-        pkceCodeVerifier: flow.verifier,
-        expectedState: state,
-        expectedNonce: flow.nonce,
-        idTokenExpected: true,
-      },
-    );
-    const claims = tokens.claims();
-    if (!claims || claims.acr !== "2") return res.sendStatus(403);
-    return session(res, claims.sub);
+    res.clearCookie(flowCookie, options);
+    const reject = async () => {
+      await run((q) => q("insert into audit(event) values('mfaDenied')"));
+      return res.status(403).send("Sign-in declined / تعذر تسجيل الدخول");
+    };
+    if (!flow || Date.now() - flow.time > 300000) return reject();
+    let subject: string;
+    try {
+      const tokens = await oidc.authorizationCodeGrant(
+        provider,
+        new URL(origin + req.originalUrl),
+        {
+          pkceCodeVerifier: flow.verifier,
+          expectedState: state,
+          expectedNonce: flow.nonce,
+          idTokenExpected: true,
+          maxAge: 300,
+        },
+      );
+      const claims = tokens.claims();
+      const now = Math.floor(Date.now() / 1000);
+      if (
+        !claims ||
+        claims.acr !== "2" ||
+        !Array.isArray(claims.amr) ||
+        !claims.amr.includes("pwd") ||
+        !claims.amr.includes("otp") ||
+        typeof claims.auth_time !== "number" ||
+        claims.auth_time > now + 30 ||
+        claims.auth_time < now - 300 ||
+        claims.iat > now + 30 ||
+        claims.exp <= now ||
+        !claims.sub
+      )
+        return reject();
+      subject = claims.sub;
+    } catch {
+      return reject();
+    }
+    return session(res, subject, read(req, sessionCookie));
   });
 }
 api.use("/api", async (req, res) => {
-  const key = hash(read(req, "ma"));
+  const key = sessionHash(read(req, sessionCookie));
   const [status, value] = await run(async (q): Promise<[number, unknown]> => {
     // Serialize access changes before session locks, including session revocation.
     const staffPath = req.method === "POST" && req.path.startsWith("/staff/");
@@ -368,7 +406,7 @@ api.use("/api", async (req, res) => {
     if (action === "POST /logout") {
       await q("delete from sessions where hash=$1", [key]);
       await audit("logout");
-      res.clearCookie("ma", options);
+      res.clearCookie(sessionCookie, options);
       return [200, true];
     }
     if (action === "POST /touch") {

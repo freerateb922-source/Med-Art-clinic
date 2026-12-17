@@ -24,6 +24,11 @@ start_cluster(){
 }
 start_cluster
 lab(){ env -i PATH="$PATH" MA_TEST_DIR="$work" MA_TEST_PORT="$port" node "$@"; }
+if [[ "${1:-}" == auth ]]; then
+  openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=localhost' -addext 'subjectAltName=IP:127.0.0.1,DNS:localhost' -keyout "$work/key" -out "$work/cert" 2>/dev/null
+  env -i PATH="$PATH" MA_TEST_DIR="$work" MA_TEST_PORT="$port" CHROMIUM="${CHROMIUM:-}" NODE_EXTRA_CA_CERTS="$work/cert" node tests/auth.mjs
+  exit
+fi
 lab tests/postgres.mjs
 
 lab tests/cluster-check.mjs before

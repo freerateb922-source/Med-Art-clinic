@@ -1683,3 +1683,19 @@ main > .tabs button {
 .recovery .scroll {
   margin-top: 14px;
 }
+.secure-login {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  text-align: start;
+  background: var(--soft);
+  padding: 16px;
+  border-radius: 15px;
+  gap: 6px 10px;
+  color: var(--green);
+}
+.secure-login span {
+  grid-column: 2;
+  color: var(--text);
+  line-height: 1.65;
+  font-size: 13px;
+}

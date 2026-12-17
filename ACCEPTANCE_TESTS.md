@@ -25,3 +25,6 @@ For tests 9–11 use tests/consent.py with the same isolated test server setup a
 Tests 18–19 cover local schema migration and recovery using tests/upgrade.mjs and tests/recovery.sh. Verify wrong-key, altered archive and existing destination rejection. Check the recovered signed-upload fixture, PDF, session purge, invoice and net payments after reopening on disk. External PostgreSQL, physical disaster recovery, remote notifications and point-in-time restoration remain open.
 
 Run npm run test:postgres for concurrent service transactions, role separation, migration startup races, financial reconciliation, rollback and a clean shutdown restore. Results and limitations are recorded in POSTGRES_TESTS.md.
+
+### 0.12 · Authentication and permission boundaries
+npm run test:auth checks signed synthetic OIDC login through TLS and a restricted reception dashboard. Reject wrong state, nonce, audience, signature, expired token, stale login, insufficient assurance, missing OTP, unassigned subject and disabled account. Check callback replay, cookie attributes, old sessions after rotation, unauthorized financial access, origin and CSRF checks, logout and server expiry by aging session timestamps. External provider and physical device testing remain open.

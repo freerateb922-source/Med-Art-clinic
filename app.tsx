@@ -205,6 +205,7 @@ function App() {
       )
         throw Error((await r.json()).reason);
       if (r.status === 401 || r.status === 403) {
+        generation.current++;
         set(undefined);
         L([]);
         go("dashboard");
@@ -213,9 +214,12 @@ function App() {
     }
     return r.json();
   }
+  const generation = React.useRef(0);
   async function load(refresh = false) {
+    const epoch = generation.current;
     try {
       const res = await api("/api/board", undefined, refresh);
+      if (epoch !== generation.current) return;
       set(res);
       E("");
     } catch (e: any) {
@@ -240,16 +244,41 @@ function App() {
     if (!b) return;
     let last = Date.now();
     const touch = () => {
+      if (lock()) return;
+      lastActivity = Date.now();
       if (Date.now() - last > 30000) {
         last = Date.now();
         api("/api/touch", {}).catch(() => E("error"));
       }
     };
     const timer = setInterval(() => load(true), c.refresh * 1000);
+    const started = Date.now();
+    let lastActivity = started;
+    let locked = false;
+    const lock = () => {
+      if (locked) return true;
+      if (
+        Date.now() - lastActivity >= 900000 ||
+        Date.now() - started >= 28800000
+      ) {
+        locked = true;
+        generation.current++;
+        set(undefined);
+        L([]);
+        go("dashboard");
+        E("sessionEnded");
+        void api("/api/logout", {}).catch(() => {});
+        return true;
+      }
+    };
+    const guard = setInterval(lock, 1000);
+    document.addEventListener("visibilitychange", lock);
     window.addEventListener("pointerdown", touch);
     window.addEventListener("keydown", touch);
     return () => {
       clearInterval(timer);
+      clearInterval(guard);
+      document.removeEventListener("visibilitychange", lock);
       window.removeEventListener("pointerdown", touch);
       window.removeEventListener("keydown", touch);
     };
@@ -286,6 +315,13 @@ function App() {
         >
           {logo}
           <h1>{t("welcome")}</h1>
+          {!demo && (
+            <div className="secure-login">
+              <ShieldCheck />
+              <strong>{t("mfaRequired")}</strong>
+              <span>{t("mfaHelp")}</span>
+            </div>
+          )}
           {demo && (
             <>
               <p>{t("demo")}</p>

@@ -21,3 +21,4 @@ Added opt-in encrypted local backups, automatic isolated verification, administr
 
 ## 0.11
 Serialized PostgreSQL migration startup, moved schema creation to migration mode, extracted the check-in transaction and added isolated concurrent PostgreSQL tests with a cold recovery comparison.
+0.12 Enforce signed fresh MFA claims, rotate sessions, add bilingual login guidance and exercise HTTPS authentication on disposable PostgreSQL.

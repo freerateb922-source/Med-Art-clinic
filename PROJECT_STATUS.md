@@ -50,3 +50,7 @@ Next run an isolated external PostgreSQL staging rehearsal with synthetic record
 Added migration serialization and removed schema creation from normal PostgreSQL startup. Shared the live check-in transaction with the test harness. Three independent PostgreSQL 17.10 runs passed with eight employees per run, 3,000 mixed operations in total and separate race checks. Cold restore matched public table rows and sequence values. See POSTGRES_TESTS.md.
 Limits include local service-layer execution with synthetic records, no external OIDC flow or HTTPS browser load testing, and no online PostgreSQL backup deployment. Production remains blocked.
 Next test the complete HTTP authentication and authorization path against an isolated identity provider with synthetic logins, MFA enforcement, session expiry and denied access. Review scope and cost before any hosted staging decision.
+
+## 0.12 · Authentication rehearsal
+Passed local HTTPS browser login with password and TOTP against a disposable issuer and PostgreSQL 17.10. Nine invalid identity cases and a disabled account were rejected. Tested session rotation, expiry, logout and reception restrictions. Screenshots use synthetic staging. No real tenant, paid infrastructure, patient data or production authorization.
+Next run end-to-end reception workflows across desktop and tablet sizes in both languages and themes. Verify stale tabs after logout and staff deactivation. External provider and independent security review remain outstanding.

@@ -1,4 +1,4 @@
-# Med Art Clinic Management System • 0.11
+# Med Art Clinic Management System • 0.12
 Local synthetic evaluation only. Keep Zavvis as the official clinical record. Never enter real information.
 
 Use Node.js 24 and npm on Linux, macOS or WSL. From the extracted project folder run
@@ -42,3 +42,6 @@ See BACKUP_RECOVERY.md before configuring a synthetic demo. Set BACKUP_DIR outsi
 
 ## 0.11 · PostgreSQL concurrency
 Use npm run test:postgres in an isolated local environment. See POSTGRES_TESTS.md for prerequisites, measured results, cold restore checks and limits. No external infrastructure or real data required.
+
+### Authentication rehearsal
+Run `npm run test:auth` in an isolated development environment. See DEPLOYMENT.md for prerequisites. This exercises the staging path against a disposable local issuer. Production remains disabled.
