@@ -1,2 +1,14 @@
-# Med-Art-clinic
-Med Art clinic management system by smart inv
+# Med Art Clinic Management System • 0.1
+Local synthetic evaluation only. Keep Zavvis as the official clinical record. Never enter real information.
+
+Use Node.js 24 and npm on Linux, macOS or WSL. From the extracted project folder run
+
+    npm ci
+    npm test
+    npm run demo
+
+Open http://127.0.0.1:4173 on the same computer. Enter the temporary password printed in that terminal. Choose Manager to inspect Administration or Receptionist to test the restricted view. Demo roles share a disposable password by design. Do not expose this process to a network. Stop with Ctrl+C. No ChatGPT connection needed.
+The demo saves its PostgreSQL data under .data-demo, outside version control. The sample bookings belong to the Dubai date of first launch. For a fresh temporary session use node dist/server.js --demo --test-db after building. No automatic resets.
+For browser checks use an isolated test process with PORT=4199, a temporary DEMO_PASSWORD and --demo --test-db. Run python tests/ui.py with Playwright installed, CHROMIUM pointing to a local executable and the same test password exported. Only capture synthetic fixtures.
+See PROJECT_STATUS.md for boundaries. history.bundle in the distribution is optional. Use git clone history.bundle med-art-history to recover the local commit history.
+Manager > Settings controls clinic defaults. Public PNG only, up to 2 MiB. For an existing local demo, keep .data-demo in the project working directory and back it up while stopped before upgrading. Run npm ci then npm run demo. Migration 002 applies automatically in local demo mode.

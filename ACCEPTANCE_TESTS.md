@@ -1,0 +1,12 @@
+1–5 pending registration, duplicate review, returning ID and visit history tests.
+6–7 check-in and count/filter smoke tests only. Test all state transitions later.
+8 doctor bookings displayed. Working hours and conflict checks pending.
+9–11 bilingual consent and immutable upload/version tests pending.
+12–15 payments, invoice preservation and native Excel tests pending.
+16 guest rejection, role-restricted audit, CSRF and logout tested. Exports pending.
+17 deactivation retention pending.
+18 PostgreSQL baseline reapplied with synthetic row retained. Upgrade across schema versions pending.
+19 full restore pending.
+20 light and dark desktop geometry checked. Full parity regression pending.
+21 future modules disabled. No claim of operational completeness.
+22 local demo runs independently of ChatGPT.

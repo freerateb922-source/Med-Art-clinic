@@ -1,0 +1,343 @@
+import sharp from "sharp";
+import { defaults, valid } from "./preferences.js";
+import "reflect-metadata";
+import { Module } from "@nestjs/common";
+import { NestFactory } from "@nestjs/core";
+import express, { type Response, type Request } from "express";
+import helmet from "helmet";
+import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import * as oidc from "openid-client";
+import { database, board, hash } from "./db.js";
+@Module({})
+class Foundation {}
+const demo = process.argv.includes("--demo");
+const env = process.env;
+if (
+  env.NODE_ENV === "production" ||
+  (demo && env.DATABASE_URL) ||
+  (!demo && env.NODE_ENV !== "staging")
+)
+  throw Error("Only isolated demo or staging supported");
+const port = Number(env.PORT || 4173);
+const origin = demo ? "http://127.0.0.1:" + port : env.ORIGIN!;
+const token = () => randomBytes(32).toString("hex");
+const salt = token();
+const pass = demo ? env.DEMO_PASSWORD || token().slice(0, 18) : "";
+const derive = (s: string) =>
+  scryptSync(s, salt, 32, { N: 32768, maxmem: 67108864 });
+const verifier = derive(pass);
+if (
+  !demo &&
+  (!origin.startsWith("https://") ||
+    !env.CLIENT_SECRET ||
+    !env.ISSUER?.startsWith("https://") ||
+    !env.CLIENT_ID)
+)
+  throw Error("HTTPS and OIDC required");
+const provider = demo
+  ? null
+  : await oidc.discovery(
+      new URL(env.ISSUER!),
+      env.CLIENT_ID!,
+      env.CLIENT_SECRET!,
+    );
+const run = await database(demo);
+if (process.argv.includes("--migrate")) process.exit(0);
+const app = await NestFactory.create(Foundation, {
+  logger: false,
+  bodyParser: false,
+});
+const api: express.Express = app.getHttpAdapter().getInstance();
+api.disable("x-powered-by");
+api.use(
+  helmet({
+    strictTransportSecurity: !demo,
+    contentSecurityPolicy: {
+      directives: {
+        upgradeInsecureRequests: demo ? null : [],
+        "style-src": ["'self'"],
+        "frame-ancestors": ["'none'"],
+      },
+    },
+  }),
+);
+api.use((req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  if (
+    req.headers.host !== new URL(origin).host ||
+    (req.method !== "GET" && req.headers.origin !== origin)
+  )
+    return res.sendStatus(403);
+  next();
+});
+api.post("/api/settings", express.json({ limit: "3mb" }));
+api.use(express.json({ limit: "4kb" }));
+const options = {
+  httpOnly: true,
+  secure: !demo,
+  sameSite: "lax" as const,
+  path: "/",
+};
+const read = (r: Request, k: string) =>
+  r.headers.cookie
+    ?.split("; ")
+    .find((v) => v.startsWith(k + "="))
+    ?.slice(k.length + 1) || "";
+async function session(res: Response, sub: string) {
+  const key = token();
+  const success = await run(async (q) => {
+    const [account] = await q(
+      "select a.id from accounts a join employees e on e.id=a.employee where subject=$1 and a.active and e.active",
+      [sub],
+    );
+    if (!account) return false;
+    await q(
+      "delete from sessions where expires<now() or touched<now()-interval '15 minutes'",
+    );
+    await q(
+      "insert into sessions(hash,account,csrf,expires) values($1,$2,$3,now()+interval '8 hours')",
+      [hash(key), account.id, token()],
+    );
+    await q("insert into audit(actor,event) values($1,'login')", [account.id]);
+    return true;
+  });
+  if (!success) return res.sendStatus(403);
+  res.cookie("ma", key, options);
+  return demo ? res.json({ ok: true }) : res.redirect("/");
+}
+let attempts = 0;
+const flows = new Map<
+  string,
+  { verifier: string; nonce: string; time: number }
+>();
+setInterval(() => {
+  attempts = 0;
+  for (const [k, f] of flows) if (Date.now() - f.time > 300000) flows.delete(k);
+}, 60000).unref();
+
+const settingsSQL =
+  "select revision,config,logo_png is not null as custom from clinic_settings where singleton";
+const snapshot = (row: any) => ({
+  ...row,
+  config: { ...defaults, ...row.config },
+});
+api.get("/config", async (_, res) => {
+  const { config, revision, custom } = snapshot(
+    (await run((q) => q(settingsSQL, [])))[0],
+  );
+  const {
+    size,
+    offset,
+    contrast,
+    nameEn,
+    nameAr,
+    theme,
+    language,
+    primary,
+    secondary,
+    paper,
+    surface,
+  } = config;
+  res.json({
+    demo,
+    revision,
+    custom,
+    config: {
+      size,
+      offset,
+      contrast,
+      nameEn,
+      nameAr,
+      theme,
+      language,
+      primary,
+      secondary,
+      paper,
+      surface,
+    },
+  });
+});
+api.get("/brand.png", async (_, res) => {
+  const [row] = await run((q) =>
+    q("select logo_png from clinic_settings where singleton", []),
+  );
+  if (!row.logo_png) return res.sendStatus(404);
+  res.type("png").send(Buffer.from(row.logo_png));
+});
+
+if (demo) {
+  api.post("/login", async (req, res) => {
+    if (++attempts > 12) return res.sendStatus(429);
+    if (
+      typeof req.body?.password !== "string" ||
+      !timingSafeEqual(derive(req.body.password), verifier)
+    ) {
+      await run((q) => q("insert into audit(event) values('denied')"));
+      return res.sendStatus(401);
+    }
+    return session(
+      res,
+      req.body.role === "manager" ? "demo-manager" : "demo-reception",
+    );
+  });
+} else if (provider) {
+  const redirect_uri = origin + "/callback";
+  api.get("/login", async (_, res) => {
+    if (++attempts > 60) return res.sendStatus(429);
+    const verifier = oidc.randomPKCECodeVerifier(),
+      state = token(),
+      nonce = token();
+    flows.set(state, { verifier, nonce, time: Date.now() });
+    res.cookie("flow", state, options);
+    res.redirect(
+      oidc.buildAuthorizationUrl(provider, {
+        redirect_uri,
+        scope: "openid",
+        nonce,
+        state,
+        code_challenge: await oidc.calculatePKCECodeChallenge(verifier),
+        code_challenge_method: "S256",
+        acr_values: "2",
+      }).href,
+    );
+  });
+  api.get("/callback", async (req, res) => {
+    const state = read(req, "flow"),
+      flow = flows.get(state);
+    flows.delete(state);
+    res.clearCookie("flow", options);
+    if (!flow || Date.now() - flow.time > 300000) return res.sendStatus(403);
+    const tokens = await oidc.authorizationCodeGrant(
+      provider,
+      new URL(origin + req.originalUrl),
+      {
+        pkceCodeVerifier: flow.verifier,
+        expectedState: state,
+        expectedNonce: flow.nonce,
+        idTokenExpected: true,
+      },
+    );
+    const claims = tokens.claims();
+    if (!claims || claims.acr !== "2") return res.sendStatus(403);
+    return session(res, claims.sub);
+  });
+}
+api.use("/api", async (req, res) => {
+  const key = hash(read(req, "ma"));
+  const [status, value] = await run(async (q): Promise<[number, unknown]> => {
+    const [u] = await q(
+      `select a.id,e.name,s.csrf,array(select permission from effective_permissions where id=a.id) rights from sessions s join accounts a on a.id=s.account join employees e on e.id=a.employee where s.hash=$1 and a.active and e.active and s.expires>now() and s.touched>now()-interval '15 minutes' for update of s`,
+      [key],
+    );
+    if (!u) return [401, null];
+    if (req.method === "POST" && req.headers["x-csrf"] !== u.csrf)
+      return [403, null];
+    const action = req.method + " " + req.path;
+    const audit = (event: string) =>
+      q("insert into audit(actor,event) values($1,$2)", [u.id, event]);
+
+    if (action === "POST /settings" && u.rights.includes("settings.manage")) {
+      const { config, revision, upload } = req.body || {};
+      if (!valid(config) || !Number.isSafeInteger(revision)) return [400, null];
+      let png: Buffer | null = null;
+      if (upload !== undefined && upload !== null) {
+        if (
+          typeof upload !== "string" ||
+          !upload.startsWith("data:image/png;base64,")
+        )
+          return [400, null];
+        try {
+          const bytes = Buffer.from(upload.split(",")[1], "base64");
+          if (bytes.length > 2097152) return [400, null];
+          const image = sharp(bytes, { limitInputPixels: 16000000 });
+          const meta = await image.metadata();
+          if (meta.format !== "png" || (meta.pages || 1) !== 1)
+            return [400, null];
+          png = await image
+            .resize({
+              width: 1200,
+              height: 1200,
+              fit: "inside",
+              withoutEnlargement: true,
+            })
+            .png()
+            .toBuffer();
+        } catch {
+          return [400, null];
+        }
+      }
+      const [saved] = await q(
+        "update clinic_settings set config=$1::jsonb,revision=revision+1,changed_by=$2,changed_at=now(),logo_png=case when $3 then $4::bytea else logo_png end where singleton and revision=$5 returning revision,config,logo_png is not null as custom",
+        [JSON.stringify(config), u.id, upload !== undefined, png, revision],
+      );
+      if (!saved) return [409, null];
+      await audit("settings #" + saved.revision);
+      return [200, snapshot(saved)];
+    }
+    if (action === "POST /logout") {
+      await q("delete from sessions where hash=$1", [key]);
+      await audit("logout");
+      res.clearCookie("ma", options);
+      return [200, true];
+    }
+    if (action === "POST /touch") {
+      await q("update sessions set touched=now() where hash=$1", [key]);
+      return [200, true];
+    }
+    if (action === "GET /audit" && u.rights.includes("audit.view"))
+      return [
+        200,
+        await q(
+          "select at,event,e.name from audit l left join accounts a on a.id=l.actor left join employees e on e.id=a.employee order by l.id desc limit 100",
+        ),
+      ];
+    if (u.rights.includes("daily.view") && u.rights.includes("patient.view")) {
+      if (action === "GET /board") {
+        await audit("board");
+        const prefs = snapshot((await q(settingsSQL, []))[0]);
+        if (!u.rights.includes("settings.manage"))
+          for (const k of ["phone", "email", "address"]) delete prefs.config[k];
+        return [200, { ...u, prefs, ...(await board(q)) }];
+      }
+      if (
+        action === "POST /checkin" &&
+        u.rights.includes("checkin") &&
+        Number.isSafeInteger(req.body?.id)
+      ) {
+        const [a] = await q(
+          "update appointments set status='arrived' where id=$1 and status in ('booked','confirmed') and (starts at time zone 'Asia/Dubai')::date=(now() at time zone 'Asia/Dubai')::date returning id",
+          [req.body.id],
+        );
+        if (!a) return [409, null];
+        await q(
+          "insert into history(appointment,status,actor) values($1,'arrived',$2)",
+          [a.id, u.id],
+        );
+        await q(
+          "insert into visits(appointment,doctor_name,service_name,price_fils) select a.id,d.name,s.name,s.price_fils from appointments a join doctors d on d.id=a.doctor join services s on s.id=a.service where a.id=$1",
+          [a.id],
+        );
+        await audit("checkin #" + a.id);
+        return [200, true];
+      }
+    }
+    await audit("denied");
+    return [403, null];
+  });
+  res.status(status).json(value);
+});
+api.use(express.static("dist/www"));
+api.use(
+  (
+    _err: unknown,
+    _req: Request,
+    res: Response,
+    _next: express.NextFunction,
+  ) => {
+    res.sendStatus(500);
+  },
+);
+await app.listen(port, "127.0.0.1");
+console.log(origin);
+if (demo && !env.DEMO_PASSWORD)
+  console.log("Temporary local demo password:", pass);

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <filter id="wordmark" color-interpolation-filters="sRGB">
+    <!-- Select the green symbol by chroma and lighten neutral lettering only. -->
+    <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 6 -6 0 -0.15" result="green"/>
+    <feFlood flood-color="#eff6f2" result="light"/>
+    <feComposite in="light" in2="green" operator="out" result="letters"/>
+    <feComposite in="letters" in2="SourceGraphic" operator="atop"/>
+  </filter>
+</svg>

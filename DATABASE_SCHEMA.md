@@ -1,0 +1,4 @@
+See migrations/001.sql for exact constraints. Employees map to accounts, memberships link roles to accounts, grants_map joins roles and permissions. The effective_permissions view excludes disabled principals. Sessions store token hashes. Audit records reference actors.
+Appointments link a patient, doctor and service. History tracks states. Check-in conditionally updates only booked or confirmed records for the Dubai day and inserts history and a unique visit with name and price snapshots in one transaction. Procedures belong to visits. Amounts are integer fils. Daily arrival counts deduplicate waiting patients. Completed procedures use finish date. Active procedures include overnight activity. Follow-up is a flag.
+Migrations are ordered and SHA-256 checked. Never edit an applied file. Use a new additive migration and a single migrator.
+Migration 002 adds the singleton clinic_settings JSONB configuration, normalized PNG, revision, account and timestamp.

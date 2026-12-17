@@ -1,0 +1,1 @@
+See public/style.css for palette, dimensions and soft dark overrides. The 15/17/68 shell switches to drawers at 1100 px. Local Manrope and Cairo fonts. RTL mirrors navigation. The unmodified logo is framed with CSS. Footer credit is 10.5 px. Shared bilingual strings are in labels.ts.

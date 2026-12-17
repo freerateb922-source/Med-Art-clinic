@@ -1,0 +1,42 @@
+{
+  "name": "med-art-clinic-management",
+  "version": "0.1.0",
+  "description": "",
+  "scripts": {
+    "build": "tsc && mkdir -p dist/www && cp public/* dist/www/ && cp node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2 dist/www/en.woff2 && cp node_modules/@fontsource-variable/cairo/files/cairo-arabic-wght-normal.woff2 dist/www/ar.woff2 && esbuild app.tsx --bundle --minify --outfile=dist/www/app.js",
+    "demo": "npm run build && node dist/server.js --demo",
+    "start": "node dist/server.js",
+    "test": "npm run build && node --test test.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "module",
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@fontsource-variable/cairo": "^5.3.1",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@nestjs/common": "^12.7.2",
+    "@nestjs/core": "^12.7.2",
+    "@nestjs/platform-express": "^12.7.2",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "express": "^5.3.0",
+    "helmet": "^9.0.0",
+    "lucide-react": "^1.93.0",
+    "openid-client": "^6.9.1",
+    "pg": "^8.23.1",
+    "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "sharp": "^0.35.6",
+    "typescript": "^7.0.2"
+  },
+  "private": true
+}

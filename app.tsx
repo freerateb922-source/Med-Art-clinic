@@ -1,0 +1,657 @@
+import { Brand, Editor } from "./settings.js";
+import { empty, type Snapshot } from "./preferences.js";
+import React, { useEffect, useState as state } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  House,
+  Users,
+  CalendarDays,
+  CalendarCheck,
+  Clock3,
+  Stethoscope,
+  Scissors,
+  FileSignature,
+  Wallet,
+  ChartColumn,
+  Settings,
+  ShieldCheck,
+  Moon,
+  Sun,
+  LogOut,
+  Languages,
+  Search,
+  ChevronDown,
+  ChevronRight,
+  CalendarX,
+  UserRoundCheck,
+  UserRoundClock,
+  CircleCheck,
+  UserRoundX,
+  CalendarPlus,
+  Menu,
+  X,
+  ArrowRight,
+  Activity,
+  CalendarRange,
+  Dot,
+} from "lucide-react";
+import { labels } from "./labels.js";
+const nav = {
+  dashboard: House,
+  patients: Users,
+  appointments: CalendarDays,
+  timeline: CalendarRange,
+  doctors: Stethoscope,
+  operations: Scissors,
+  forms: FileSignature,
+  billing: Wallet,
+  reports: ChartColumn,
+  admin: ShieldCheck,
+  settings: Settings,
+};
+const cards = {
+  total: Users,
+  appointments: CalendarDays,
+  confirmed: CalendarCheck,
+  arrived: UserRoundCheck,
+  waiting: UserRoundClock,
+  progress: Clock3,
+  completed: CircleCheck,
+  cancelled: CalendarX,
+  absent: UserRoundX,
+  followup: CalendarPlus,
+};
+const id = (n: number) => "MA-P-" + String(n).padStart(6, "0");
+type Row = {
+  id: number;
+  name: string;
+  mobile?: string;
+  patient?: number;
+  doctor?: string;
+  service?: string;
+  status?: string;
+  minutes?: number;
+  time?: string;
+  followup?: boolean;
+};
+type Board = {
+  patients: Row[];
+  appointments: Row[];
+  procedures: Row[];
+  today: string;
+  name: string;
+  prefs: Snapshot;
+  csrf: string;
+  rights: string[];
+};
+function App() {
+  const [ar, lang] = state(localStorage.lang === "ar"),
+    [dark, mode] = state(localStorage.theme === "dark"),
+    [demo, setDemo] = state<boolean>(),
+    [b, set] = state<Board>(),
+    [page, P] = state("dashboard"),
+    [err, E] = state(""),
+    [query, Q] = state(""),
+    [filter, F] = state(""),
+    [panel, H] = state(""),
+    [logs, L] = state<any[]>([]),
+    [ready, R] = state(false),
+    [busy, B] = state(false);
+  const [pub, publish] = state(empty);
+  const settings = b?.prefs || pub;
+  const c = settings.config;
+  const logo = <Brand ar={ar} data={settings} />;
+  const t = (k: string) => labels[k]?.split("|")[+ar] || k;
+  const root = document.documentElement;
+  root.dir = ar ? "rtl" : "ltr";
+  root.lang = ar ? "ar" : "en";
+  root.dataset.theme = dark ? "dark" : "light";
+  document.title = ar ? c.nameAr : c.nameEn;
+  for (const [k, v] of Object.entries({
+    green: dark ? "" : c.primary,
+    accent: dark ? "" : c.secondary,
+    paper: dark ? "" : c.paper,
+    card: dark ? c.surface : "",
+    rail: dark ? "" : c.primary,
+    secondary: c.secondary,
+  }))
+    root.style.setProperty("--" + k, v);
+  const credit = (
+    <small dir="ltr">
+      {t("brand")} <strong>{t("company")}</strong>
+    </small>
+  );
+  const toggle = (
+    <>
+      <button
+        onClick={() => {
+          localStorage.lang = ar ? "en" : "ar";
+          lang(!ar);
+        }}
+      >
+        <Languages />
+        {t("language")}
+      </button>
+      <button
+        onClick={() => {
+          localStorage.theme = dark ? "light" : "dark";
+          mode(!dark);
+        }}
+      >
+        {dark ? <Sun /> : <Moon />}
+        {t(dark ? "light" : "theme")}
+        <i className="switch" />
+      </button>
+    </>
+  );
+  function go(k: string) {
+    P(k);
+    H("");
+    Q("");
+    F("");
+    E("");
+    document.querySelector("main")?.scrollTo(0, 0);
+  }
+  async function api(url: string, data?: object, refresh = false) {
+    const r = await fetch(url, {
+      method: data ? "POST" : "GET",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF": b?.csrf || "",
+        "X-Refresh": refresh ? "1" : "0",
+      },
+      body: data ? JSON.stringify(data) : undefined,
+    });
+    if (!r.ok) {
+      if (r.status === 401 || r.status === 403) {
+        set(undefined);
+        L([]);
+        go("dashboard");
+      }
+      throw Error(r.status === 403 ? "denied" : "error");
+    }
+    return r.json();
+  }
+  async function load(refresh = false) {
+    try {
+      const res = await api("/api/board", undefined, refresh);
+      set(res);
+      E("");
+    } catch (e: any) {
+      if (refresh || e.message === "denied")
+        E(e.message === "denied" ? "denied" : "error");
+    } finally {
+      R(true);
+    }
+  }
+  useEffect(() => {
+    api("/config")
+      .then((x) => {
+        publish({ ...x, config: { ...empty.config, ...x.config } });
+        if (!localStorage.lang) lang(x.config.language === "ar");
+        if (!localStorage.theme) mode(x.config.theme === "dark");
+        setDemo(x.demo);
+      })
+      .catch(() => E("error"));
+    load();
+  }, []);
+  useEffect(() => {
+    if (!b) return;
+    let last = Date.now();
+    const touch = () => {
+      if (Date.now() - last > 30000) {
+        last = Date.now();
+        api("/api/touch", {}).catch(() => E("error"));
+      }
+    };
+    const timer = setInterval(() => load(true), c.refresh * 1000);
+    window.addEventListener("pointerdown", touch);
+    window.addEventListener("keydown", touch);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("pointerdown", touch);
+      window.removeEventListener("keydown", touch);
+    };
+  }, [b?.csrf, c.refresh]);
+  useEffect(() => {
+    if (page === "admin")
+      api("/api/audit")
+        .then(L)
+        .catch(() => E("error"));
+  }, [page]);
+  async function act(fn: () => Promise<void>) {
+    B(true);
+    E("");
+    try {
+      await fn();
+    } catch {
+      E("error");
+    } finally {
+      B(false);
+    }
+  }
+  const alert = err && <p role="alert">{t(err)}</p>;
+  if (!ready || demo === undefined) return <p>{alert || t("loading")}</p>;
+  if (!b)
+    return (
+      <div className="entry">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const fields = Object.fromEntries(new FormData(e.currentTarget));
+            act(async () => {
+              if (!demo) {
+                location.assign("/login");
+                return;
+              }
+              await api("/login", fields);
+              await load(true);
+            });
+          }}
+        >
+          {logo}
+          <h1>{t("welcome")}</h1>
+          {demo && (
+            <>
+              <p>{t("demo")}</p>
+              <label>
+                {t("role")}
+                <select name="role">
+                  <option value="manager">{t("manager")}</option>
+                  <option value="reception">{t("reception")}</option>
+                </select>
+              </label>
+              <label>
+                {t("password")}
+                <input
+                  name="password"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                />
+              </label>
+            </>
+          )}
+          {alert}
+          <button disabled={busy} className="primary">
+            {t("login")}
+            <ArrowRight />
+          </button>
+          <footer>{toggle}</footer>
+          {credit}
+        </form>
+      </div>
+    );
+  const a = b.appointments,
+    by = (...keys: string[]) => a.filter((r) => keys.includes(r.status!));
+  const groups: Record<string, Row[]> = {
+    dashboard: a,
+    appointments: a,
+    total: b.patients,
+    patients: b.patients,
+    arrived: [...new Map(by("arrived").map((r) => [r.patient, r])).values()],
+    confirmed: by("confirmed"),
+    waiting: by("booked", "confirmed"),
+    progress: b.procedures.filter((r) => r.status === "progress"),
+    completed: b.procedures.filter((r) => r.status === "completed"),
+    absent: by("absent"),
+    cancelled: by("cancelled"),
+    followup: a.filter((r) => r.followup),
+  };
+  const home = page === "dashboard",
+    people = ["patients", "total"].includes(page),
+    proc = ["completed", "progress"].includes(page);
+  const doctors = [...new Set(a.map((r) => r.doctor))];
+  const rows = (groups[page] || []).filter(
+    (r) =>
+      (!filter || r.status === filter) &&
+      [
+        r.name,
+        r.mobile || b.patients.find((p) => p.id === r.patient)?.mobile,
+        id(r.patient || r.id),
+        r.doctor,
+        r.service,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
+  const date = new Date(b.today + "T12:00Z").toLocaleDateString(
+    ar ? "ar-AE" : "en-GB",
+    {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "Asia/Dubai",
+    },
+  );
+  const audit = b.rights.includes("audit.view");
+  return (
+    <div className="shell" data-panel={panel}>
+      <header>
+        <button aria-label={t("menu")} onClick={() => H("nav")}>
+          <Menu />
+        </button>
+        {logo}
+        <button onClick={() => H("daily")}>
+          <CalendarDays />
+          {t("today")}
+        </button>
+      </header>
+      {panel && (
+        <button
+          className="shade"
+          aria-label={t("close")}
+          onClick={() => H("")}
+        />
+      )}
+      <nav>
+        {logo}
+        <div className="links">
+          {Object.entries(nav).map(([k, Icon]) => {
+            const enabled =
+              [
+                "dashboard",
+                "patients",
+                "appointments",
+                "doctors",
+                "settings",
+              ].includes(k) ||
+              (k === "admin" && audit);
+            return (
+              <React.Fragment key={k}>
+                <button
+                  disabled={!enabled}
+                  title={!enabled ? t("future") : t(k)}
+                  className={
+                    page === k || (k === "patients" && people) ? "selected" : ""
+                  }
+                  onClick={() => go(k)}
+                >
+                  <Icon />
+                  {t(k)}
+                  {enabled &&
+                    k !== "dashboard" &&
+                    (page === k ? <ChevronDown /> : <ChevronRight />)}
+                </button>
+                {page === k && ["admin", "patients"].includes(k) && (
+                  <div className="sub">
+                    <Dot />
+                    {t(k === "admin" ? "audit" : "list")}
+                  </div>
+                )}
+              </React.Fragment>
+            );
+          })}
+        </div>
+        <div className="bottom">
+          {toggle}
+          <div className="profile">
+            <b className="avatar">{b.name[0]}</b>
+            <div>
+              {b.name}
+              <em>{t(audit ? "manager" : "reception")}</em>
+            </div>
+            <button
+              title={t("logout")}
+              aria-label={t("logout")}
+              onClick={() =>
+                act(async () => {
+                  await api("/api/logout", {});
+                  location.reload();
+                })
+              }
+            >
+              <LogOut />
+            </button>
+          </div>
+          {credit}
+        </div>
+      </nav>
+      <aside>
+        <div className="date">
+          <strong>
+            <CalendarDays />
+            {t("today")}
+          </strong>
+          <span>{ar ? c.branchAr : c.branchEn}</span>
+        </div>
+        <div className="day">{date}</div>
+        <section>
+          {c.order
+            .map((k) => [k, cards[k as keyof typeof cards]] as const)
+            .map(([k, Icon]) => (
+              <button
+                key={k}
+                data-key={k}
+                aria-pressed={page === k}
+                onClick={() => go(k)}
+                title={
+                  t(k) +
+                  " · " +
+                  t(
+                    ["total", "arrived"].includes(k)
+                      ? "people"
+                      : ["progress", "completed"].includes(k)
+                        ? "proc"
+                        : "appointments",
+                  )
+                }
+              >
+                <Icon />
+                <div>
+                  {t(k)}
+                  <strong>{groups[k].length}</strong>
+                </div>
+              </button>
+            ))}
+        </section>
+      </aside>
+      <main>
+        <div className="bar">
+          <div>
+            <h1>
+              {home
+                ? t("hello") + b.name
+                : t(page === "admin" ? "audit" : page)}
+            </h1>
+            <p>{home ? (ar ? c.welcomeAr : c.welcomeEn) : date}</p>
+          </div>
+          {demo && (
+            <span className="pill">
+              <Activity />
+              {t("demo")}
+            </span>
+          )}
+        </div>
+        {alert}
+        {home && (
+          <section className="roster">
+            <div className="title">
+              <h2>{t("roster")}</h2>
+              <button onClick={() => go("doctors")}>
+                {t("all")}
+                <ArrowRight />
+              </button>
+            </div>
+            <div className="doctors">
+              {doctors.map((d, i) => (
+                <button
+                  key={d}
+                  onClick={() => {
+                    go("appointments");
+                    Q(d!);
+                  }}
+                >
+                  <b className="avatar">
+                    {d
+                      ?.split(" ")
+                      .map((n) => n[0])
+                      .join("")}
+                  </b>
+                  <div>
+                    {d}
+                    <em>
+                      {a.filter((r) => r.doctor === d).length} {t("count")}
+                    </em>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+        {groups[page] && (
+          <section className="box">
+            <div className="title">
+              <h2>
+                {t(home ? "schedule" : people ? "list" : page)}{" "}
+                <b>{rows.length}</b>
+              </h2>
+              {!people && !proc && (
+                <select
+                  aria-label={t("filter")}
+                  value={filter}
+                  onChange={(e) => F(e.target.value)}
+                >
+                  <option value="">{t("allstatus")}</option>
+                  {[...new Set(groups[page].map((r) => r.status!))].map((k) => (
+                    <option key={k} value={k}>
+                      {t(k)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+            <div className="search">
+              <Search />
+              <input
+                type="search"
+                aria-label={t("search")}
+                placeholder={t("search")}
+                value={query}
+                onChange={(e) => Q(e.target.value)}
+              />
+            </div>
+            <div className="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    {(people
+                      ? ["id", "patient", "phone"]
+                      : ["time", "patient", "doctor", "service", "status"]
+                    ).map((k) => (
+                      <th key={k}>{t(k)}</th>
+                    ))}
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.id}>
+                      {people ? (
+                        <>
+                          <td>{id(r.id)}</td>
+                          <td>{r.name}</td>
+                          <td dir="ltr">{r.mobile}</td>
+                        </>
+                      ) : (
+                        <>
+                          <td>
+                            <strong>{r.time}</strong>
+                            {r.minutes && (
+                              <em>
+                                {r.minutes} {t("minutes")}
+                              </em>
+                            )}
+                          </td>
+                          <td>
+                            <strong>{r.name}</strong>
+                            <em>{id(r.patient!)}</em>
+                          </td>
+                          <td>{r.doctor}</td>
+                          <td>
+                            {r.service}
+                            {r.followup && <em>{t("followup")}</em>}
+                          </td>
+                          <td>
+                            <span className={"badge " + r.status}>
+                              {t(r.status!)}
+                            </span>
+                          </td>
+                        </>
+                      )}
+                      <td>
+                        {b.rights.includes("checkin") &&
+                          ["booked", "confirmed"].includes(r.status!) && (
+                            <button
+                              className="check"
+                              disabled={busy}
+                              onClick={() =>
+                                act(async () => {
+                                  await api("/api/checkin", { id: r.id });
+                                  await load(true);
+                                })
+                              }
+                            >
+                              {t("check")}
+                            </button>
+                          )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {!rows.length && <p className="empty">{t("empty")}</p>}
+          </section>
+        )}
+        {page === "doctors" &&
+          doctors.map((d) => (
+            <section className="box" key={d}>
+              <h2>{d}</h2>
+              {a
+                .filter((r) => r.doctor === d)
+                .map((r) => (
+                  <p className="line" key={r.id}>
+                    <strong>{r.time}</strong>
+                    {r.name} · {r.service}
+                    <span className={"badge " + r.status}>{t(r.status!)}</span>
+                  </p>
+                ))}
+            </section>
+          ))}
+        {page === "settings" && (
+          <>
+            {b.rights.includes("settings.manage") && (
+              <Editor
+                ar={ar}
+                t={t}
+                saved={b.prefs}
+                save={async (data) => {
+                  const prefs = await api("/api/settings", data);
+                  set((old) => (old ? { ...old, prefs } : old));
+                  return prefs;
+                }}
+              />
+            )}
+            <section className="box">{toggle}</section>
+          </>
+        )}
+        {page === "admin" && (
+          <section className="box">
+            {logs.map((r, i) => (
+              <p className="line" key={i}>
+                {new Date(r.at).toLocaleString(ar ? "ar-AE" : "en-GB", {
+                  timeZone: "Asia/Dubai",
+                })}{" "}
+                · {r.name} · {t(r.event.split(" ")[0])} {r.event.split(" ")[1]}
+              </p>
+            ))}
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);
