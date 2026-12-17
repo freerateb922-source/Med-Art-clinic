@@ -1,3 +1,4 @@
+import { Reports } from "./report-view.js";
 import { Billing } from "./billing.js";
 import { Forms } from "./forms.js";
 import { Catalog } from "./catalog-ui.js";
@@ -334,6 +335,9 @@ function App() {
       logo={logo}
     />
   );
+  const reports = b.rights.includes("report.view") && (
+    <Reports patients={b.patients} api={api} t={t} ar={ar} rights={b.rights} />
+  );
   if (b.reviewOnly || b.financeOnly)
     return (
       <main className="review-only">
@@ -349,7 +353,21 @@ function App() {
             {t("logout")}
           </button>
         </div>
-        {b.financeOnly ? billing : forms}
+        {b.financeOnly ? (
+          <>
+            {reports && (
+              <button
+                className="selected"
+                onClick={() => go(page === "reports" ? "billing" : "reports")}
+              >
+                {t(page === "reports" ? "billing" : "reports")}
+              </button>
+            )}
+            {page === "reports" ? reports : billing}
+          </>
+        ) : (
+          forms
+        )}
         {credit}
       </main>
     );
@@ -435,6 +453,7 @@ function App() {
                 "doctors",
                 "settings",
               ].includes(k) ||
+              (k === "reports" && !!reports) ||
               (k === "billing" && b.rights.includes("finance.view")) ||
               (k === "forms" && b.rights.includes("consent.read")) ||
               (k === "admin" && (audit || b.rights.includes("catalog.manage")));
@@ -568,6 +587,7 @@ function App() {
             interval={c.refresh}
           />
         )}
+        {page === "reports" && reports}
         {page === "billing" && billing}
         {page === "profile" && b.rights.includes("finance.view") && (
           <button

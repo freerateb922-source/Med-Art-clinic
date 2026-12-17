@@ -1413,3 +1413,121 @@ button.person:hover {
     filter: none !important;
   }
 }
+.report-view fieldset {
+  padding: 0;
+  min-width: 0;
+  border: 0;
+  margin: 14px 0;
+}
+.report-view .title,
+.rp-actions,
+.rp-checks {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.report-view .title {
+  margin-bottom: 15px;
+}
+.rp-actions button {
+  padding: 8px;
+  font-size: 13px;
+}
+.report-view .title .primary {
+  padding: 10px 17px;
+  color: white;
+  background: var(--accent);
+}
+.rp-fields,
+.rp-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.rp-fields {
+  align-items: end;
+}
+.rp-fields input,
+.rp-fields select {
+  padding: 9px;
+  height: 40px;
+  min-width: 0;
+}
+.rp-fields .rp-actions {
+  gap: 0;
+  justify-content: space-between;
+}
+.report-view p,
+.report-view details {
+  font-size: 12px;
+  margin-top: 15px;
+}
+.rp-grid div {
+  background: var(--paper);
+  border-radius: 14px;
+  padding: 14px;
+  border: 1px solid var(--edge);
+  color: var(--muted);
+  font-size: 13px;
+}
+.rp-grid strong {
+  display: block;
+  font-size: clamp(18px, 1.45vw, 26px);
+  color: var(--green);
+  margin-top: 5px;
+}
+.rp-grid:last-child {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 14px;
+}
+.rp-grid:last-child div {
+  background: var(--soft);
+  color: var(--text);
+}
+.rp-grid:empty {
+  display: none;
+}
+.report-view summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--green);
+}
+.rp-checks label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+}
+.rp-checks input {
+  margin: 0;
+  width: auto;
+}
+[dir="rtl"] .rp-grid strong {
+  text-align: right;
+}
+[dir="rtl"] .rp-actions svg {
+  transform: scaleX(-1);
+}
+@media (max-width: 1310px) {
+  .rp-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 740px) {
+  .rp-fields,
+  .rp-grid,
+  .rp-grid:last-child {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .rp-grid div {
+    padding: 9px;
+  }
+  .rp-grid strong {
+    font-size: 15px;
+  }
+  .rp-fields label:first-child {
+    grid-column: 1/-1;
+  }
+}

@@ -1,4 +1,4 @@
-# Med Art Clinic Management System • 0.7
+# Med Art Clinic Management System • 0.8
 Local synthetic evaluation only. Keep Zavvis as the official clinical record. Never enter real information.
 
 Use Node.js 24 and npm on Linux, macOS or WSL. From the extracted project folder run
@@ -26,3 +26,8 @@ Alternatively export CHROMIUM pointing to a compatible local Chromium executable
 
 ## 0.7 · Billing
 In a synthetic local demo use Manager → Billing & Payments. Find Lara, select a visit, review agreed AED and discount, then issue once. Record a deposit, additional payments or a refund against a specific transaction. Refunds restore the amount owed. Use the printer buttons for training invoices and receipts. Do not input card details. The Accountant demo can issue, collect and print in a separate finance-only workspace. Only the Manager demo combines reception, accountant, refund and method configuration rights. Reload to reconcile changes from other users. No money moves through this software.
+
+## 0.8 · Reports
+Use Manager → Reports. Select the comprehensive workbook or an individual report. Day, month to date, year to date and inclusive Dubai date ranges are available. Changing report type clears dimension filters. For individual reports choose export columns. In Payments or Payment methods, select the collection method. Patient directory includes all registrations. New patients uses registration date and is excluded from comprehensive exports with appointment filters. Print and export on approved workstations only. Use synthetic data for evaluation.
+
+Scheduled counts include cancellations. Attendance counts appointments with a visit. Appointment status reflects the current state. Returning visits have an earlier check-in. Procedures count starts. Booked value excludes cancelled and no-show appointments. Invoices use issue dates. Collections include deposits and use posting dates. Net collections subtract refunds. Balances include older invoices through the selected end date. Payment state uses the same cutoff. Changing time periods can legitimately yield different invoice and collection totals. Refresh before comparison because exports re-query live records.

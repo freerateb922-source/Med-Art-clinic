@@ -9,3 +9,6 @@ Added bilingual consent review, version control, A4 PDF generation, visit archiv
 
 ## 0.7
 Added visit invoicing, payment methods, deposits, collection and refund entries, receipts and balances. Migration 007 preserves prior visits and adds no historical invoices.
+
+## 0.8
+Added reports, genuine XLSX export with scoped columns, current status filters, end-date balances and an export log. Migration 008 adds permission definitions and indexes.

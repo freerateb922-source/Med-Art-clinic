@@ -347,3 +347,26 @@ Object.assign(labels, {
     "Check the amounts and reload the ledger before trying again.|تحقق من المبالغ وأعد تحميل السجل قبل المحاولة مجدداً.",
 });
 labels.finConfirm = "Confirm refund of|تأكيد استرداد مبلغ";
+Object.assign(labels, {
+  rpSetup: "Report settings|إعدادات التقرير",
+  rpExcel: "Export Excel|تصدير Excel",
+  rpWait: "Preparing…|جارٍ التجهيز…",
+  rpType: "Report|التقرير",
+  rpfrom: "From|من",
+  rpto: "To|إلى",
+  rpMonth: "Month|الشهر",
+  rpYear: "Year|السنة",
+  rpAll: "All|الكل",
+  rpStandard: "Standard|عادي",
+  rpPaid: "Paid|مدفوع",
+  rpPartial: "Partial|جزئي",
+  rpUnpaid: "Unpaid|غير مدفوع",
+  rpSheet: "Worksheet|ورقة العمل",
+  rpColumns: "Export columns|أعمدة التصدير",
+  rpNext: "Next|التالي",
+  rpPrev: "Previous|السابق",
+  rpError:
+    "Check filters or narrow your date range to one year or less.|تحقق من الفلاتر أو حدّد فترة لا تتجاوز سنة.",
+  rpNote:
+    "Dubai time · Payments by posting date · Balances through the end date, including earlier invoices.|بتوقيت دبي · الدفعات بتاريخ تسجيلها · الأرصدة حتى نهاية الفترة تشمل الفواتير السابقة.",
+});

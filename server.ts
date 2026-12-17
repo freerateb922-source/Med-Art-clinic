@@ -1,3 +1,4 @@
+import { reports } from "./reports.js";
 import { finance } from "./finance.js";
 import { consent } from "./consent.js";
 import { catalog } from "./catalog.js";
@@ -256,6 +257,8 @@ api.use("/api", async (req, res) => {
     const audit = (event: string) =>
       q("insert into audit(actor,event) values($1,$2)", [u.id, event]);
 
+    if (req.method === "POST" && req.path.startsWith("/reports/"))
+      return reports(q, u, req.path.slice(9), req.body, audit);
     if (req.method === "POST" && req.path.startsWith("/finance/"))
       return finance(q, u, req.path.slice(9), req.body, audit);
     if (

@@ -127,6 +127,97 @@ test("local foundation API", async (t) => {
     },
   );
   await t.test(
+    "report permissions, Dubai filters and XLSX reconciliation",
+    async () => {
+      const acct = await login("accountant"),
+        ab = await board(acct);
+      const post = (p, d = {}, user = m) =>
+        request(
+          "/api/reports/" + p,
+          user,
+          d,
+          user === m ? admin.csrf : user === acct ? ab.csrf : b.csrf,
+        );
+      const filter = { from: admin.today, to: admin.today, report: "all" };
+      assert.equal((await post("preview", filter, c)).status, 403);
+      assert.equal((await post("export", filter, c)).status, 403);
+      assert.equal((await post("export", filter, acct)).status, 403);
+      assert.equal(
+        (await post("preview", { ...filter, report: "patients" }, acct)).status,
+        403,
+      );
+      assert.equal(
+        (await post("preview", { ...filter, from: "2026-02-30" })).status,
+        400,
+      );
+      assert.equal(
+        (
+          await post("export", {
+            ...filter,
+            report: "patients",
+            columns: ["dob"],
+          })
+        ).status,
+        400,
+      );
+      const preview = async (params = {}) => {
+        const r = await post("preview", { ...filter, ...params });
+        assert.equal(r.status, 200);
+        return r.json();
+      };
+      const sheets = await preview();
+      const s = sheets[0].rows[0];
+      assert.deepEqual(
+        [s.count, s.billed, s.received, s.refunded, s.net, s.outstanding],
+        [14, 24999, 24999, 2, 24997, 2],
+      );
+      assert.equal(
+        (await preview({ report: "payments", method: 2 }))[0].rows.length,
+        0,
+      );
+      assert.equal(
+        (await preview({ report: "appointments", status: "absent" }))[0].rows
+          .length,
+        1,
+      );
+      assert.equal(
+        (await preview({ report: "balances", state: "Partial" }))[0].rows
+          .length,
+        1,
+      );
+      assert.equal(
+        (await preview({ report: "appointments", doctor: 1, service: 1 }))[0]
+          .rows.length,
+        5,
+      );
+      const Excel = (await import("exceljs")).default;
+      const load = async (params = {}) => {
+        const res = await post("export", { ...filter, ...params });
+        assert.equal(res.status, 200);
+        const wb = new Excel.Workbook();
+        await wb.xlsx.load(Buffer.from((await res.json()).bytes, "base64"));
+        return wb;
+      };
+      const wb = await load();
+      assert.equal(wb.worksheets.length, sheets.length);
+      const ws = wb.getWorksheet("Payments");
+      assert.equal(ws.views[0].ySplit, 5);
+      assert.ok(ws.autoFilter);
+      assert.equal(ws.getCell("A5").fill.fgColor.argb, "FF145C43");
+      assert.equal(ws.getCell("I6").value instanceof Date, true);
+      assert.equal(ws.getCell("L6").value, 100.01);
+      assert.equal(ws.getCell("N9").result, 249.97);
+      assert.ok(ws.getCell("N9").formula.startsWith("SUBTOTAL"));
+      const patient = (
+        await load({ report: "patients", columns: ["patient", "name"] })
+      ).worksheets[0];
+      assert.deepEqual(patient.getRow(5).values.slice(1), [
+        "Patient ID",
+        "Patient",
+      ]);
+    },
+  );
+  await t.test(
     "approval separation, bilingual PDF, patient binding, immutable versions and signed scan",
     async () => {
       const director = await login("director"),
@@ -628,4 +719,73 @@ test("two appointments retain patient and visit snapshots across catalog changes
     assert.equal(past.fils, "13500");
     assert.equal(result.patient.id, 1);
   });
+});
+
+test("operational report isolation, stable IDs, safe Excel text and append-only export history", async () => {
+  const { database } = await import("./dist/db.js");
+  const { reports } = await import("./dist/reports.js");
+  const Excel = (await import("exceljs")).default;
+  if (!process.argv.includes("--test-db")) process.argv.push("--test-db");
+  const run = await database(true);
+  await run(async (q) => {
+    const [clock] = await q(
+      "select to_char(now() at time zone 'Asia/Dubai','YYYY-MM-DD') today",
+    );
+    const f = {
+      from: clock.today,
+      to: clock.today,
+      report: "visits",
+      patient: 1,
+    };
+    const runReport = (path, params) =>
+      reports(
+        q,
+        { id: 1, rights: ["report.export", "patient.view", "report.view"] },
+        path,
+        params,
+        async () => {},
+      );
+    const [code, list] = await runReport("preview", f);
+    assert.equal(code, 200);
+    assert.equal(list[0].rows.length, 1);
+    assert.equal(list[0].rows[0].patient, "MA-P-000001");
+    assert.equal(
+      (await runReport("export", { ...f, report: "payments" }))[0],
+      403,
+    );
+    const [, ops] = await runReport("preview", {
+      ...f,
+      patient: 0,
+      report: "all",
+    });
+    assert.equal(
+      ops.some(
+        (s) =>
+          s.columns.includes("bookedValue") ||
+          s.columns.includes("mobile") ||
+          s.columns.includes("net"),
+      ),
+      false,
+    );
+    await q("update patients set name='=1+1' where id=1");
+    const [, result] = await runReport("export", f);
+    const wb = new Excel.Workbook();
+    await wb.xlsx.load(Buffer.from(result.bytes, "base64"));
+    const cell = wb.worksheets[0].getCell("D6");
+    assert.equal(cell.value, "'=1+1");
+    assert.equal(cell.formula, undefined);
+    const [audit] = await q("select actor,filters,report from export_logs");
+    assert.deepEqual(
+      [audit.actor, audit.report, audit.filters.patient],
+      [1, "visits", 1],
+    );
+    assert.equal(
+      (await q("select name from patients where id=1"))[0].name,
+      "=1+1",
+    );
+  });
+  await assert.rejects(
+    run((q) => q("delete from export_logs")),
+    /immutable export log/,
+  );
 });
