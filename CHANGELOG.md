@@ -15,3 +15,6 @@ Added reports, genuine XLSX export with scoped columns, current status filters, 
 
 ## 0.9
 Added employee registration, account activation, role editing and assignment, forced sign-out, restricted workspace selection and access history. Migration 009 preserves existing accounts and grants.
+
+## 0.10
+Added opt-in encrypted local backups, automatic isolated verification, administrative monitoring, offline recovery and a synthetic pre-upgrade test. Migration 010 adds access controls and run history.

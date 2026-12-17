@@ -477,3 +477,39 @@ Object.assign(labels, {
   "role.Accountant": "Accountant|محاسب",
   "role.Demo finance lead": "Demo finance lead|مسؤول مالي تجريبي",
 });
+Object.assign(labels, {
+  backup: "Backups|النسخ الاحتياطي",
+  "perm.backup.view": "View backup status|عرض حالة النسخ",
+  "perm.backup.run": "Run local backup|بدء نسخة محلية",
+  backupRequested: "Backup requested|طلب نسخة احتياطية",
+  bkoff: "Not configured|غير مفعّل",
+  bkrunning: "Verifying…|جارٍ التحقق…",
+  bkempty: "No runs yet|لا توجد عمليات",
+  bklate: "Overdue|متأخر",
+  bkverified: "Restore verified|تم التحقق من الاستعادة",
+  bkfailed: "Failed|فشل",
+  bkinterrupted: "Interrupted|انقطع التنفيذ",
+  bkScope:
+    "Local training database · Encrypted records and documents|قاعدة التدريب المحلية · نسخ مشفّر للسجلات والمستندات",
+  bkRun: "Back up & verify|نسخ وتحقق",
+  bkLast: "Last verified snapshot|آخر نسخة تم التحقق منها",
+  bkNote:
+    "Daily while running. Each copy is restored in isolation and checked before it is saved.|نسخ يومي أثناء تشغيل النظام. تُستعاد كل نسخة في بيئة منفصلة وتُفحص قبل حفظها.",
+  bkDisabled:
+    "Local recovery requires private storage and separate keys configured by the operator.|تتطلب الاستعادة المحلية مساحة خاصة ومفاتيح منفصلة يضبطها مسؤول التشغيل.",
+  bkHistory: "Backup history|سجل النسخ",
+  bkTime: "Dubai time|توقيت دبي",
+  bkSize: "Size|الحجم",
+  bkDuration: "Seconds|الثواني",
+  bkManual: "Manual|يدوي",
+  bkAuto: "Automatic|تلقائي",
+  bk_accounts: "Accounts|الحسابات",
+  bk_appointments: "Appointments|المواعيد",
+  bk_transactions: "Transactions|الحركات المالية",
+  bk_signed_forms: "Signed uploads|مرفقات التوقيع",
+  bk_issued_forms: "Issued forms|النماذج الصادرة",
+  bk_patients: "Patients|المرضى",
+  bk_invoices: "Invoices|الفواتير",
+  bk_visits: "Visits|الزيارات",
+});
+labels.bkmissing = "Archive missing|ملف النسخة مفقود";

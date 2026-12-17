@@ -1,3 +1,5 @@
+import { recovery } from "./recovery.js";
+import type { PGlite } from "@electric-sql/pglite";
 import { staff } from "./staff.js";
 import { reports } from "./reports.js";
 import { finance } from "./finance.js";
@@ -48,7 +50,9 @@ const provider = demo
       env.CLIENT_ID!,
       env.CLIENT_SECRET!,
     );
-const run = await database(demo);
+let local: PGlite | undefined;
+const run = await database(demo, (db) => (local = db));
+const backup = recovery(local, run);
 if (process.argv.includes("--migrate")) process.exit(0);
 const app = await NestFactory.create(Foundation, {
   logger: false,
@@ -277,6 +281,18 @@ api.use("/api", async (req, res) => {
       q("insert into audit(actor,event) values($1,$2)", [u.id, event]);
 
     if (staffPath) return staff(q, u, req.path.slice(7), req.body, audit);
+    if (action === "POST /backup/status" && u.rights.includes("backup.view")) {
+      return [200, await backup.status(q)];
+    }
+    if (
+      action === "POST /backup/run" &&
+      u.rights.includes("backup.view") &&
+      u.rights.includes("backup.run") &&
+      backup.enabled
+    ) {
+      await audit("backupRequested");
+      return [202, u.id];
+    }
     if (req.method === "POST" && req.path.startsWith("/reports/"))
       return reports(q, u, req.path.slice(9), req.body, audit);
     if (req.method === "POST" && req.path.startsWith("/finance/"))
@@ -408,6 +424,11 @@ api.use("/api", async (req, res) => {
     await audit("denied");
     return [403, null];
   });
+  if (status === 202 && req.path === "/backup/run") {
+    const ok = await backup.job(Number(value));
+    res.status(ok ? 200 : 409).json({ ok });
+    return;
+  }
   res.status(status).json(value);
 });
 api.use(express.static("dist/www"));
@@ -421,6 +442,7 @@ api.use(
     res.sendStatus(500);
   },
 );
+await backup.start();
 await app.listen(port, "127.0.0.1");
 console.log(origin);
 if (demo && !env.DEMO_PASSWORD)

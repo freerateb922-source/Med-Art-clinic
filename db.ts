@@ -5,18 +5,39 @@ import { createHash } from "node:crypto";
 export const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 export type Query = (sql: string, args?: unknown[]) => Promise<any[]>;
 type Run = <T>(fn: (q: Query) => Promise<T>) => Promise<T>;
-export async function database(demo: boolean) {
+export async function database(demo: boolean, capture?: (db: PGlite) => void) {
   let run: Run;
   if (demo) {
     const db = new PGlite(
       process.argv.includes("--test-db") ? "memory://" : ".data-demo",
     );
+    capture?.(db);
+    if (process.env.BACKUP_DIR || process.env.BACKUP_KEY) {
+      const { archive } = await import("./recovery.js");
+      const previous = (
+        await db.query("select to_regclass('public.migrations') as present")
+      ).rows[0] as { present: string | null };
+      if (previous.present) {
+        const applied = (
+          await db.query<{ name: string }>("select name from migrations")
+        ).rows.map((r) => r.name);
+        if (
+          applied.includes("009.sql") &&
+          readdirSync("migrations").some(
+            (f) => f.endsWith(".sql") && !applied.includes(f),
+          )
+        )
+          await archive(db);
+      }
+    }
     run = (fn) =>
-      db.transaction((tx) =>
-        fn(async (sql, args) =>
-          args
-            ? (await tx.query(sql, args)).rows
-            : (await tx.exec(sql)).at(-1)?.rows || [],
+      exclusive(db, () =>
+        db.transaction((tx) =>
+          fn(async (sql, args) =>
+            args
+              ? (await tx.query(sql, args)).rows
+              : (await tx.exec(sql)).at(-1)?.rows || [],
+          ),
         ),
       );
   } else {
@@ -94,4 +115,19 @@ export async function createVisit(q: Query, a: { id: number }) {
     "insert into visits(appointment,doctor_name,service_name,price_fils) select a.id,d.name,s.name,coalesce(a.booked_fils,s.price_fils) from appointments a join doctors d on d.id=a.doctor join services s on s.id=a.service where a.id=$1",
     [a.id],
   );
+}
+
+// A physical snapshot and a live transaction cannot use the same demo instance concurrently.
+const queues = new WeakMap<PGlite, Promise<void>>();
+export function exclusive<T>(db: PGlite, fn: () => Promise<T>): Promise<T> {
+  const prior = queues.get(db) || Promise.resolve();
+  const next = prior.then(fn);
+  queues.set(
+    db,
+    next.then(
+      () => {},
+      () => {},
+    ),
+  );
+  return next;
 }

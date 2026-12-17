@@ -9,7 +9,13 @@ test("local foundation API", async (t) => {
     process.execPath,
     ["dist/server.js", "--demo", "--test-db"],
     {
-      env: { ...process.env, PORT: "4276", DEMO_PASSWORD: password },
+      env: {
+        ...process.env,
+        BACKUP_DIR: "",
+        BACKUP_KEY: "",
+        PORT: "4276",
+        DEMO_PASSWORD: password,
+      },
       stdio: ["ignore", "pipe", "inherit"],
     },
   );
@@ -634,6 +640,19 @@ test("local foundation API", async (t) => {
           (x) => x.event === "settings #1",
         ),
       );
+    },
+  );
+  await t.test(
+    "backup controls restricted and disabled when unconfigured",
+    async () => {
+      for (const action of ["status", "run"]) {
+        assert.equal(
+          (await request("/api/backup/" + action, c, {}, b.csrf)).status,
+          403,
+        );
+      }
+      const result = await request("/api/backup/status", m, {}, admin.csrf);
+      assert.equal((await result.json()).enabled, false);
     },
   );
   await t.test("audit restricted", async () => {

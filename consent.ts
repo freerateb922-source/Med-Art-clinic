@@ -35,7 +35,7 @@ function seal(bytes: Buffer, context: string) {
     cipher.getAuthTag(),
   ]);
 }
-function unseal(raw: Uint8Array, context: string) {
+export function unseal(raw: Uint8Array, context: string) {
   const bytes = Buffer.from(raw),
     cipher = createDecipheriv(
       "aes-256-gcm",

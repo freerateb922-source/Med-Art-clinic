@@ -5,3 +5,5 @@ dist
 *.log
 *.zip
 *.bundle
+*.mab
+*.partial

@@ -361,7 +361,7 @@ function App() {
     <Reports patients={b.patients} api={api} t={t} ar={ar} rights={b.rights} />
   );
   const canAdmin = b.rights.some((k) =>
-    ["users.manage", "catalog.manage", "audit.view"].includes(k),
+    ["users.manage", "catalog.manage", "audit.view", "backup.view"].includes(k),
   );
   const canForms =
     (b.rights.includes("patient.view") && b.rights.includes("consent.read")) ||

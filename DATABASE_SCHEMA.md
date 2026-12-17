@@ -13,3 +13,5 @@ Migration 002 adds the singleton clinic_settings JSONB configuration, normalized
 008 adds export_logs with actor, generation timestamp, report key, validated filters, column choices and output row count. Update and delete triggers reject ordinary modifications. No workbook bytes or patient names are retained in the log. Date indexes support invoice, payment, visit and registration queries.
 
 009 adds employees.job_title, roles.manage, a single access_state revision, access_history and indexes on role assignments and sessions. The existing employee and account IDs are preserved. Optimistic revision checks serialize staff edits. The transaction replaces current role mappings, removes affected sessions and records the before and after access state and changed-by account. Only authorization changes are snapshotted. Names and job titles are current display data. Access history rejects ordinary UPDATE and DELETE.
+
+010 adds backup.view and backup.run and recovery_runs for start and finish times, operator, verification result, archive filename, encrypted size and restored counts. Preflight backup files precede this table. Existing clinic records remain unchanged.

@@ -1,4 +1,4 @@
-# Med Art Clinic Management System • 0.9
+# Med Art Clinic Management System • 0.10
 Local synthetic evaluation only. Keep Zavvis as the official clinical record. Never enter real information.
 
 Use Node.js 24 and npm on Linux, macOS or WSL. From the extracted project folder run
@@ -36,3 +36,6 @@ Scheduled counts include cancellations. Attendance counts appointments with a vi
 In the isolated demo, choose Manager → Administration → Roles & permissions. Create a role, then select Employees → Add employee. Saving without login creates a staff record only. To test sign-in, enable both employee and account, provide a unique synthetic subject like staff-test01 and assign roles. In another browser context choose Custom employee and enter that ID and the same disposable demo password. Ordinary desk access needs both daily.view and patient.view. Add further rights selectively. Finance, template review and administration have restricted workspaces. An account with no supported workspace sees a message and can sign out.
 
 Sign out everywhere ends sessions without disabling the account. Disable login to block new sessions or deactivate the employee to block the linked account independently. Review Access history for recent changes, including affected roles and sessions. A role edit affects every member. Assignments combine permissions. The Super Administrator role and the signed-in administrator's own employee entry are protected. Never use demo accounts for real operations.
+
+## 0.10 · Local recovery
+See BACKUP_RECOVERY.md before configuring a synthetic demo. Set BACKUP_DIR outside the checkout, BACKUP_KEY and a separate CONSENT_KEY through the process environment. Use the existing consent key for any existing documents. Administrator → Backups shows status, previous checks and a manual run button when configured. Restore is intentionally offline. No backup files or keys belong in Git. This implementation is limited to PGlite.

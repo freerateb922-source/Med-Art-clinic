@@ -1,3 +1,4 @@
+import { Backup } from "./backup-ui.js";
 import { Staff } from "./staff-ui.js";
 import { useEffect, useState as use } from "react";
 import { Plus, PenLine, Search, X, CalendarDays } from "lucide-react";
@@ -22,7 +23,8 @@ type Tab =
   | "audit"
   | "staff"
   | "accessRoles"
-  | "accessHistory";
+  | "accessHistory"
+  | "backup";
 type Data = Record<
   "doctors" | "services" | "categories" | "specialties",
   Item[]
@@ -56,7 +58,13 @@ export function Catalog({
   const allowed = rights.includes("catalog.manage"),
     pricing = rights.includes("price.manage");
   const [tab, T] = use<Tab>(
-      allowed ? "doctors" : rights.includes("users.manage") ? "staff" : "audit",
+      allowed
+        ? "doctors"
+        : rights.includes("users.manage")
+          ? "staff"
+          : rights.includes("backup.view")
+            ? "backup"
+            : "audit",
     ),
     [data, S] = use<Data>(),
     [edit, A] = use<Partial<Item>>(),
@@ -102,6 +110,7 @@ export function Catalog({
     if (rights.includes("roles.manage") || rights.includes("audit.view"))
       tabs.push("accessHistory");
   }
+  if (rights.includes("backup.view")) tabs.push("backup");
   if (rights.includes("audit.view")) tabs.push("audit");
   const nav = (
     <div className="tabs">
@@ -132,6 +141,13 @@ export function Catalog({
       )}
     </div>
   );
+  if (tab === "backup")
+    return (
+      <>
+        {nav}
+        <Backup api={api} t={t} rights={rights} />
+      </>
+    );
   if (tab === "staff" || tab === "accessRoles" || tab === "accessHistory")
     return (
       <>

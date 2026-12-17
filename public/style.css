@@ -1662,3 +1662,24 @@ main > .tabs button {
   padding: 8px 10px;
   font-size: 13px;
 }
+.recovery-head,
+.recovery-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: var(--green);
+  margin: 20px 0 14px;
+  font-weight: 700;
+}
+.recovery-head {
+  justify-content: space-between;
+}
+.recovery p {
+  font-size: 13px;
+  font-weight: 500;
+  margin-top: 12px;
+}
+.recovery .scroll {
+  margin-top: 14px;
+}
