@@ -6,3 +6,6 @@
 
 ## 0.6
 Added bilingual consent review, version control, A4 PDF generation, visit archive and encrypted attachments. Migration 006 and local-only fixtures included.
+
+## 0.7
+Added visit invoicing, payment methods, deposits, collection and refund entries, receipts and balances. Migration 007 preserves prior visits and adds no historical invoices.

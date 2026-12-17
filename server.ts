@@ -1,3 +1,4 @@
+import { finance } from "./finance.js";
 import { consent } from "./consent.js";
 import { catalog } from "./catalog.js";
 import { schedule } from "./schedule.js";
@@ -188,13 +189,15 @@ if (demo) {
     }
     return session(
       res,
-      req.body.role === "director"
-        ? "demo-director"
-        : req.body.role === "reviewer"
-          ? "demo-reviewer"
-          : req.body.role === "manager"
-            ? "demo-manager"
-            : "demo-reception",
+      req.body.role === "accountant"
+        ? "demo-accountant"
+        : req.body.role === "director"
+          ? "demo-director"
+          : req.body.role === "reviewer"
+            ? "demo-reviewer"
+            : req.body.role === "manager"
+              ? "demo-manager"
+              : "demo-reception",
     );
   });
 } else if (provider) {
@@ -253,6 +256,14 @@ api.use("/api", async (req, res) => {
     const audit = (event: string) =>
       q("insert into audit(actor,event) values($1,$2)", [u.id, event]);
 
+    if (req.method === "POST" && req.path.startsWith("/finance/"))
+      return finance(q, u, req.path.slice(9), req.body, audit);
+    if (
+      action === "GET /board" &&
+      !u.rights.includes("patient.view") &&
+      u.rights.includes("finance.view")
+    )
+      return [200, { ...u, financeOnly: true, patients: [] }];
     if (req.method === "POST" && req.path.startsWith("/consent/"))
       return consent(q, u, req.path.slice(9), req.body, audit);
     if (

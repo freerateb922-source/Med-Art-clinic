@@ -63,6 +63,8 @@ export async function database(demo: boolean) {
         await q(readFileSync("demo-schedule.sql", "utf8"));
       if (demo && f === "005.sql")
         await q(readFileSync("demo-catalog.sql", "utf8"));
+      if (demo && f === "007.sql")
+        await q(readFileSync("demo-finance.sql", "utf8"));
       if (demo && f === "006.sql")
         await q(readFileSync("demo-consent.sql", "utf8"));
     }

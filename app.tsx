@@ -1,3 +1,4 @@
+import { Billing } from "./billing.js";
 import { Forms } from "./forms.js";
 import { Catalog } from "./catalog-ui.js";
 import { Timeline } from "./timeline.js";
@@ -82,6 +83,7 @@ type Row = {
   followup?: boolean;
 };
 type Board = {
+  financeOnly?: boolean;
   reviewOnly?: boolean;
   rules: { required: string[]; revision: number };
   patients: Row[];
@@ -285,6 +287,7 @@ function App() {
                 {t("role")}
                 <select name="role" defaultValue="manager">
                   <option value="director">{t("director")}</option>
+                  <option value="accountant">{t("finAccountant")}</option>
                   <option value="reviewer">{t("reviewer")}</option>
                   <option value="manager">{t("manager")}</option>
                   <option value="reception">{t("reception")}</option>
@@ -321,7 +324,17 @@ function App() {
       rights={b.rights}
     />
   );
-  if (b.reviewOnly)
+  const billing = (
+    <Billing
+      api={api}
+      ar={ar}
+      t={t}
+      initial={formPatient}
+      rights={b.rights}
+      logo={logo}
+    />
+  );
+  if (b.reviewOnly || b.financeOnly)
     return (
       <main className="review-only">
         <div className="title">
@@ -336,7 +349,7 @@ function App() {
             {t("logout")}
           </button>
         </div>
-        {forms}
+        {b.financeOnly ? billing : forms}
         {credit}
       </main>
     );
@@ -422,6 +435,7 @@ function App() {
                 "doctors",
                 "settings",
               ].includes(k) ||
+              (k === "billing" && b.rights.includes("finance.view")) ||
               (k === "forms" && b.rights.includes("consent.read")) ||
               (k === "admin" && (audit || b.rights.includes("catalog.manage")));
             return (
@@ -553,6 +567,19 @@ function App() {
             open={open}
             interval={c.refresh}
           />
+        )}
+        {page === "billing" && billing}
+        {page === "profile" && b.rights.includes("finance.view") && (
+          <button
+            className="selected"
+            onClick={() => {
+              go("billing");
+              formFor(patient);
+            }}
+          >
+            <Wallet />
+            {t("billing")}
+          </button>
         )}
         {page === "forms" && forms}
         {page === "profile" && b.rights.includes("consent.read") && (

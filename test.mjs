@@ -50,6 +50,83 @@ test("local foundation API", async (t) => {
     b = await board(c),
     admin = await board(m);
   await t.test(
+    "billing access, exact fils, concurrency, refunds, discounts and methods",
+    async () => {
+      const account = await login("accountant"),
+        ab = await board(account);
+      assert.equal(ab.financeOnly, true);
+      const post = (k, data = {}, user = m) =>
+        request(
+          "/api/finance/" + k,
+          user,
+          data,
+          user === m ? admin.csrf : user === account ? ab.csrf : b.csrf,
+        );
+      assert.equal((await post("list", {}, c)).status, 403);
+      const list = async () => await (await post("list")).json();
+      const row = (await list()).rows.find((x) => x.patient === 1);
+      const key = { visit: row.visit, patient: 1 },
+        bill = { ...key, agreed: "250.05", discount: "0.06" };
+      assert.equal(
+        (await post("invoice", { ...bill, discount: "251" })).status,
+        400,
+      );
+      assert.equal((await post("invoice", bill, c)).status, 403);
+      const invoice = (await (await post("invoice", bill, account)).json()).id;
+      assert.ok(invoice);
+      assert.equal((await post("invoice", bill)).status, 409);
+      const pay = { ...key, invoice, method: 1, amount: "100.01", revision: 0 };
+      assert.equal(
+        (await post("deposit", { ...pay, amount: "1.001" })).status,
+        400,
+      );
+      const result = await Promise.all([
+        post("deposit", pay),
+        post("deposit", pay, account),
+      ]);
+      assert.deepEqual(result.map((x) => x.status).sort(), [200, 409]);
+      const original = (await result.find((x) => x.ok).json()).id;
+      assert.equal(
+        (await post("payment", { ...pay, revision: 1, amount: "149.99" }))
+          .status,
+        400,
+      );
+      assert.equal(
+        (await post("payment", { ...pay, revision: 1, amount: "149.98" }))
+          .status,
+        200,
+      );
+      const refund = { ...pay, revision: 2, original, amount: "0.02" };
+      assert.equal((await post("refund", refund, account)).status, 403);
+      assert.equal((await post("refund", refund)).status, 200);
+      assert.equal(
+        (await post("refund", { ...refund, revision: 3, amount: "100" }))
+          .status,
+        400,
+      );
+      assert.equal(
+        (await post("method", { id: 2, active: false })).status,
+        200,
+      );
+      assert.equal(
+        (
+          await post("payment", {
+            ...pay,
+            method: 2,
+            revision: 3,
+            amount: "0.02",
+          })
+        ).status,
+        400,
+      );
+      assert.equal((await post("method", { id: 2, active: true })).status, 200);
+      assert.deepEqual(
+        (await list()).entries.map((x) => Number(x.amount)),
+        [2, 14998, 10001],
+      );
+    },
+  );
+  await t.test(
     "approval separation, bilingual PDF, patient binding, immutable versions and signed scan",
     async () => {
       const director = await login("director"),
@@ -508,6 +585,15 @@ test("two appointments retain patient and visit snapshots across catalog changes
     await q(
       "insert into visits(appointment,doctor_name,service_name,price_fils) select max(id),'Past doctor','Past service',13500 from appointments",
     );
+    const { finance } = await import("./dist/finance.js");
+    const [code] = await finance(
+      q,
+      { id: 1, rights: ["finance.view", "finance.invoice"] },
+      "invoice",
+      { visit: old.id, patient: 1, agreed: "250.00", discount: "12.35" },
+      async () => {},
+    );
+    assert.equal(code, 200);
     await q("update services set price_fils=200,name='Revised'");
     const [booking] = await q(
       "select id,booked_fils from appointments where status='booked' order by id limit 1",
@@ -520,6 +606,11 @@ test("two appointments retain patient and visit snapshots across catalog changes
     assert.notEqual(String(snapshot.price_fils), "200");
     assert.equal(snapshot.price_fils, booking.booked_fils);
     await q("update doctors set active=false,name='Retired'");
+    const [inv] = await q("select * from invoices where visit=$1", [old.id]);
+    assert.equal(String(inv.agreed), "25000");
+    assert.equal(String(inv.discount), "1235");
+    assert.equal(inv.service, old.service_name);
+    assert.equal(inv.doctor, old.doctor_name);
     const [status, result] = await patients(
       q,
       { id: 1, rights: ["patient.view", "finance.view"] },

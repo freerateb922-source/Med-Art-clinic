@@ -1284,3 +1284,132 @@ button.person:hover {
 .review-only .title {
   flex-wrap: wrap;
 }
+.billing fieldset {
+  margin: 14px 0;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.billing form,
+.fin-select,
+.fin-grid {
+  display: flex;
+  gap: 14px;
+  align-items: end;
+  flex-wrap: wrap;
+}
+.billing .title {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.billing label {
+  flex: 1;
+  min-width: 120px;
+}
+.billing label input:not([type="checkbox"]),
+.billing select {
+  width: 100%;
+  min-width: 0;
+}
+.billing input[type="checkbox"] {
+  display: inline;
+  width: auto;
+  margin: 10px;
+}
+.fin-select label:last-child {
+  flex: 2;
+  min-width: min(260px, 100%);
+}
+.billing form {
+  margin-top: 18px;
+}
+.billing .primary {
+  height: 41px;
+  padding: 0 18px;
+}
+.fin-grid {
+  margin-top: 18px;
+  gap: 10px;
+}
+.fin-grid div {
+  flex: 1;
+  padding: 15px;
+  border-radius: 14px;
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  font-size: 13px;
+}
+.fin-grid strong {
+  display: block;
+  white-space: nowrap;
+  font-size: clamp(16px, 1.3vw, 23px);
+  color: var(--green);
+  margin-top: 6px;
+}
+.fin-grid div:last-child {
+  background: var(--soft);
+}
+.billing [role="alert"] {
+  color: #bc6237;
+}
+.bill-print {
+  display: none;
+}
+@media print {
+  body:has(.bill-print) > *:not(.bill-print) {
+    display: none !important;
+  }
+  .bill-print {
+    display: block;
+    color: #192520;
+    padding: 12mm;
+    background: white;
+  }
+  .bill-print p {
+    color: #192520;
+    margin: 16px 0;
+  }
+  .bill-print h1,
+  .bill-print h2 {
+    margin-top: 20px;
+  }
+  .bill-print img {
+    max-width: 180px;
+  }
+  body:has(.bill-print),
+  html:has(.bill-print) {
+    background: white;
+    color-scheme: light;
+  }
+}
+.billing form {
+  flex-direction: row;
+  width: 100%;
+  max-width: none;
+  box-shadow: none;
+  background: none;
+  gap: 12px;
+  border: 0;
+  padding: 0;
+  margin: 16px 0 0;
+}
+.billing form label {
+  display: block;
+  width: auto;
+}
+.billing form select,
+.billing form input {
+  height: 41px;
+}
+.billing form .primary {
+  width: auto;
+}
+.billing form {
+  border-radius: 0;
+  overflow: visible;
+}
+@media print {
+  .bill-print .logo.contrast img {
+    filter: none !important;
+  }
+}

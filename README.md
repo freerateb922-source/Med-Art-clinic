@@ -1,4 +1,4 @@
-# Med Art Clinic Management System • 0.6
+# Med Art Clinic Management System • 0.7
 Local synthetic evaluation only. Keep Zavvis as the official clinical record. Never enter real information.
 
 Use Node.js 24 and npm on Linux, macOS or WSL. From the extracted project folder run
@@ -23,3 +23,6 @@ Sign in as the local Manager. In Administration create specialties and categorie
 
 ## 0.6 · Consent forms
 Alternatively export CHROMIUM pointing to a compatible local Chromium executable before tests and startup. Use a fresh synthetic test database for the sample. Manager can add a bilingual template and assign services in Consent Forms → Templates. A sample consultation draft is included. Sign in separately as Medical Director and Consent Reviewer to preview the sample and record both approvals. Return as Manager and activate. Select MA-P-000001 and the consultation visit, complete the reference, preview, issue, download and print. Only attach synthetic fixtures when testing permanent upload. Demo identities share a temporary password. No actual clinical approvals are represented.
+
+## 0.7 · Billing
+In a synthetic local demo use Manager → Billing & Payments. Find Lara, select a visit, review agreed AED and discount, then issue once. Record a deposit, additional payments or a refund against a specific transaction. Refunds restore the amount owed. Use the printer buttons for training invoices and receipts. Do not input card details. The Accountant demo can issue, collect and print in a separate finance-only workspace. Only the Manager demo combines reception, accountant, refund and method configuration rights. Reload to reconcile changes from other users. No money moves through this software.

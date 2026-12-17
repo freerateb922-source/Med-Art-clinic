@@ -6,3 +6,5 @@ Catalog administration requires catalog.manage. Additional price.manage controls
 
 ## Consent documents
 Set CONSENT_KEY from a secret manager to 32 random bytes encoded in 64 hex characters outside the demo. Demo uses .data-consent-key or a transient key in disposable tests. AES-256-GCM binds snapshots and files to their references. Checksums detect mismatches. Metadata and other database columns still require encrypted infrastructure. The offline renderer requires sandbox support outside demo. File checks do not detect all malware or verify signatures. Require quarantine, scanning, isolated private storage, key lifecycle controls and independent review before real use. Restrict downloaded files on workstations.
+
+Billing requires finance.view and additional invoice, collect, refund, print and methods permissions. Demo grants live in demo-finance.sql. No live grants for refunds or method management are assigned automatically. Do not provide card data or real identifiers. Printing permissions cover the application print action only. Restrict browser, printer, physical output and workstation access separately.
