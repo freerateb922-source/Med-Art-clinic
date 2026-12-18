@@ -68,3 +68,5 @@ Render trial preparation. Free-only Docker blueprint, no automatic deploy, gener
 
 ## 18 Dec · Private Codespaces sign-in
 Use a separate clean checkout on private port 4176 for an isolated, eight-hour synthetic trial while leaving 4173 intact. Run npm run build and node tests/private.mjs before launch. Set PORT=4176 and TRIAL_VERIFIER (random 16-byte hex salt, colon, hex scrypt of a fresh high-entropy temporary password with that salt string, N=32768 r=8 p=1 dkLen=32) for node dist/server.js --demo --test-db --private-trial. Never commit credentials. Stopping the process discards its data. Local login and board tests passed. Next verify the forwarded browser session and full journey. No production approval.
+
+The existing private 4173 port can also run the verifier-based trial if vacant. Use node tests/private.mjs --default-port before starting. No additional port needs to be exposed.

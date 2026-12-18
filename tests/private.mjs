@@ -2,6 +2,7 @@ import { randomBytes, scryptSync } from "node:crypto";
 import { spawn } from "node:child_process";
 import assert from "node:assert/strict";
 import { createInterface } from "node:readline";
+const port = process.argv.includes("--default-port") ? "4173" : "4176";
 const salt = randomBytes(16).toString("hex"),
   password = randomBytes(18).toString("hex");
 const digest = scryptSync(password, salt, 32, {
@@ -16,7 +17,7 @@ const server = spawn(
       PATH: process.env.PATH,
       CODESPACES: "true",
       CODESPACE_NAME: "private-test",
-      PORT: "4176",
+      PORT: port,
       TRIAL_VERIFIER: salt + ":" + digest,
     },
   },
@@ -27,14 +28,14 @@ try {
   ]();
   assert.equal(
     (await lines.next()).value,
-    "https://private-test-4176.app.github.dev",
+    `https://private-test-${port}.app.github.dev`,
   );
-  const url = "http://127.0.0.1:4176";
+  const url = `http://127.0.0.1:${port}`;
   const login = (pass) =>
     fetch(url + "/login", {
       method: "POST",
       headers: {
-        origin: "http://localhost:4176",
+        origin: `http://localhost:${port}`,
         "sec-fetch-site": "same-origin",
         "x-refresh": "0",
         "content-type": "application/json",

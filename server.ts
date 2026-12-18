@@ -48,7 +48,9 @@ if (
     env.NODE_ENV !== "trial")
 )
   throw Error("Isolated hosted trial configuration required");
-const isolated = process.argv.includes("--private-trial") && port === 4176;
+const isolated =
+  process.argv.includes("--private-trial") &&
+  (port === 4176 || !!env.TRIAL_VERIFIER);
 const check = env.TRIAL_VERIFIER;
 if (isolated && (guest || !check || !/^[a-f0-9]{32}:[a-f0-9]{64}$/.test(check)))
   throw Error("Isolated trial verifier required");
@@ -60,7 +62,7 @@ if (
     !process.argv.includes("--test-db") ||
     env.CODESPACES !== "true" ||
     !/^[a-z0-9-]+$/.test(env.CODESPACE_NAME || "") ||
-    port !== (guest ? 4175 : isolated ? 4176 : 4173) ||
+    !(guest ? [4175] : isolated ? [4173, 4176] : [4173]).includes(port) ||
     env.DEMO_PASSWORD ||
     env.BACKUP_DIR ||
     env.BACKUP_KEY ||
