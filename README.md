@@ -47,3 +47,6 @@ Use npm run test:postgres in an isolated local environment. See POSTGRES_TESTS.m
 
 ### Authentication rehearsal
 Run `npm run test:auth` in an isolated development environment. See DEPLOYMENT.md for prerequisites. This exercises the staging path against a disposable local issuer. Production remains disabled.
+
+### Codespaces training shortcut
+In a private Codespace with port 4173 kept private, supply the synthetic TRIAL_VERIFIER described in PROJECT_STATUS.md and run bash scripts/private-start.sh --enable once. The verifier stays under the local Git metadata directory. Never commit it. Allow the Med Art folder-open task in the trusted checkout if prompted. Open the Codespaces editor first, then use the clinic link after the task reports Ready. An existing server is left running. For the eight-hour cutoff reopen the editor or run the task by name. This does not keep GitHub awake. To disable future launches remove only the local verifier file in the corresponding med-art-<codespace name> directory under the Git directory. Synthetic data is ephemeral. Use bash tests/autostart.sh on a disposable checkout with port 4173 vacant.

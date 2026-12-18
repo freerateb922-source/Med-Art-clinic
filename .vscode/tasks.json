@@ -1,0 +1,15 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Med Art - private training",
+      "type": "process",
+      "command": "bash",
+      "args": ["scripts/private-start.sh"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "runOptions": { "runOn": "folderOpen", "instanceLimit": 1 },
+      "presentation": { "reveal": "silent", "panel": "dedicated", "focus": false },
+      "problemMatcher": []
+    }
+  ]
+}

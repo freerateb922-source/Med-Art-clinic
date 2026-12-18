@@ -29,3 +29,5 @@ Prepared a separate free Render blueprint for synthetic review. Production remai
 
 ## 18 Dec · Codespaces
 Separate synthetic session on 4176 with an external verifier, bilingual sign-in errors, and cookie parsing with optional whitespace. Existing 4173 remains supported.
+
+- Added opt-in private trial startup on VS Code folder open with a launch lock, readiness check and synthetic-only guards.
