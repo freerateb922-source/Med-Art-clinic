@@ -9,3 +9,5 @@ for (const [font, script, lang] of [
     `dist/www/${lang}.woff2`,
   );
 }
+
+copyFileSync("trial-origin.mjs", "dist/trial-origin.mjs");

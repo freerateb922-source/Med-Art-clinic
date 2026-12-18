@@ -1,3 +1,4 @@
+import { validTrialPost } from "./trial-origin.mjs";
 import { recovery } from "./recovery.js";
 import type { PGlite } from "@electric-sql/pglite";
 import { staff } from "./staff.js";
@@ -104,7 +105,13 @@ api.use((req, res, next) => {
         trial &&
         ["localhost:4173", "127.0.0.1:4173"].includes(req.headers.host || "")
       )) ||
-    (req.method !== "GET" && req.headers.origin !== origin)
+    (req.method !== "GET" &&
+      req.headers.origin !== origin &&
+      !(
+        trial &&
+        req.method === "POST" &&
+        validTrialPost(req.headers, port, origin)
+      ))
   )
     return res.sendStatus(403);
   next();

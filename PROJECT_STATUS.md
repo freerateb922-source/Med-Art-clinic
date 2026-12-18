@@ -59,3 +59,5 @@ Next run end-to-end reception workflows across desktop and tablet sizes in both 
 The synthetic reception-to-settlement browser journey and 20 regression tests passed. Added cross-tab logout, session change reload, portable asset copying and TRIAL_AR.md. Local demo persists synthetic records and uses shared temporary credentials. No remote deployment. Next agree on isolated staging access, hosting location and cost, then configure staff identity, encrypted storage, recovery and clinic UAT before any live-data decision.
 
 Private Codespaces trial launcher prepared for synthetic use. Local request harness passed with simulated forwarded hostname. Actual provision, billing quota, private port check and remote browser sign-in require account access. See TRIAL_AR.md.
+
+Trial proxy fix. Accept a translated local Origin only for private trial POSTs with same-origin Fetch Metadata and the application header. Optional node trial-bridge.mjs provides a second private port 4174 for an existing in-memory trial on 4173. Keep both private. Verify /trial-check before using the bridge. Local login, cookie, dashboard and negative origin tests passed.
