@@ -29,10 +29,29 @@ if (
 )
   throw Error("Only isolated demo or staging supported");
 const port = Number(env.PORT || 4173);
-const guest = process.argv.includes("--guest-trial");
+const hosted = process.argv.includes("--render-trial");
+const guest = hosted || process.argv.includes("--guest-trial");
+if (
+  hosted &&
+  (!demo ||
+    !process.argv.includes("--test-db") ||
+    env.RENDER !== "true" ||
+    !/^https:\/\/[a-z0-9-]+\.onrender\.com$/.test(
+      env.RENDER_EXTERNAL_URL || "",
+    ) ||
+    !env.GUEST_PASSWORD ||
+    env.GUEST_PASSWORD.length < 22 ||
+    env.DEMO_PASSWORD ||
+    env.CONSENT_KEY ||
+    env.BACKUP_DIR ||
+    env.BACKUP_KEY ||
+    env.NODE_ENV !== "trial")
+)
+  throw Error("Isolated hosted trial configuration required");
 const trial = guest || process.argv.includes("--private-trial");
 if (
   trial &&
+  !hosted &&
   (!demo ||
     !process.argv.includes("--test-db") ||
     env.CODESPACES !== "true" ||
@@ -44,18 +63,22 @@ if (
     env.CONSENT_KEY)
 )
   throw Error("Private synthetic Codespaces session required");
-const origin = trial
-  ? `https://${env.CODESPACE_NAME}-${port}.app.github.dev`
-  : demo
-    ? "http://127.0.0.1:" + port
-    : env.ORIGIN!;
+const origin = hosted
+  ? env.RENDER_EXTERNAL_URL!
+  : trial
+    ? `https://${env.CODESPACE_NAME}-${port}.app.github.dev`
+    : demo
+      ? "http://127.0.0.1:" + port
+      : env.ORIGIN!;
 const token = () => randomBytes(32).toString("hex");
 const salt = token();
-const pass = guest
-  ? randomBytes(16).toString("base64url")
-  : demo
-    ? env.DEMO_PASSWORD || token().slice(0, 18)
-    : "";
+const pass = hosted
+  ? env.GUEST_PASSWORD!
+  : guest
+    ? randomBytes(16).toString("base64url")
+    : demo
+      ? env.DEMO_PASSWORD || token().slice(0, 18)
+      : "";
 const derive = (s: string) =>
   scryptSync(s, salt, 32, { N: 32768, maxmem: 67108864 });
 const verifier = derive(pass);
@@ -109,6 +132,7 @@ api.use((req, res, next) => {
     (req.headers.host !== new URL(origin).host &&
       !(
         trial &&
+        !hosted &&
         [`localhost:${port}`, `127.0.0.1:${port}`].includes(
           req.headers.host || "",
         )
@@ -117,6 +141,7 @@ api.use((req, res, next) => {
       req.headers.origin !== origin &&
       !(
         trial &&
+        !hosted &&
         req.method === "POST" &&
         validTrialPost(req.headers, port, origin)
       ))
@@ -512,9 +537,10 @@ api.use(
   },
 );
 await backup.start();
-await app.listen(port, "127.0.0.1");
+await app.listen(port, hosted ? "0.0.0.0" : "127.0.0.1");
 console.log(origin);
-if (guest) {
+if (hosted) console.log("Synthetic trial ready");
+else if (guest) {
   setTimeout(() => process.exit(0), 4 * 60 * 60 * 1000).unref();
   console.log("Guest manager password (4h max):", pass);
 } else if (demo && !env.DEMO_PASSWORD)

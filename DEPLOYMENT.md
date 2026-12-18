@@ -2,3 +2,6 @@ Production startup deliberately blocked. For a synthetic staging lab use a TLS r
 
 ### Disposable authentication lab
 Use the PostgreSQL prerequisites in POSTGRES_TESTS.md plus OpenSSL, Python with Playwright and a Chromium executable specified by CHROMIUM. Run npm run test:auth on an isolated test host. The harness creates local TLS endpoints and temporary credentials. Self-signed browser trust exceptions belong only in this harness. Never route the fixture to a shared network or reuse its credentials. Separately test real provider key rotation, factor policy, account recovery and revocation with synthetic staff before approval.
+
+### Hosted guest trial only
+Use render.yaml on a free workspace with no overage spending enabled. Verify the Free plan before applying. Allow only this repository. Share the onrender.com address and transmit the generated GUEST_PASSWORD separately. No GitHub credentials for guests. Synthetic data and uploads disappear on restart or idle spin-down. Rotate the secret and restart to revoke access. Stop the service when testing ends. Never promote this trial to production.

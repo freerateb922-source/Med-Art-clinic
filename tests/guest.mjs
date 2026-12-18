@@ -2,13 +2,30 @@ import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import assert from "node:assert/strict";
 import { request } from "node:http";
+import { randomBytes } from "node:crypto";
+const hosted = process.argv.includes("--render");
+const secret = randomBytes(24).toString("hex");
+const publicURL = "https://trial-check.onrender.com";
 const server = spawn(
   process.execPath,
-  ["dist/server.js", "--demo", "--test-db", "--guest-trial"],
+  [
+    "dist/server.js",
+    "--demo",
+    "--test-db",
+    hosted ? "--render-trial" : "--guest-trial",
+  ],
   {
     env: {
       PATH: process.env.PATH,
       PORT: "4175",
+      ...(hosted
+        ? {
+            RENDER: "true",
+            RENDER_EXTERNAL_URL: publicURL,
+            NODE_ENV: "trial",
+            GUEST_PASSWORD: secret,
+          }
+        : {}),
       CODESPACES: "true",
       CODESPACE_NAME: "guest-check",
     },
@@ -20,8 +37,13 @@ try {
     Symbol.asyncIterator
   ]();
   const origin = (await lines.next()).value;
-  assert.equal(origin, "https://guest-check-4175.app.github.dev");
-  const password = (await lines.next()).value.split(": ")[1];
+  assert.equal(
+    origin,
+    hosted ? publicURL : "https://guest-check-4175.app.github.dev",
+  );
+  const message = (await lines.next()).value;
+  if (hosted) assert.equal(message, "Synthetic trial ready");
+  const password = hosted ? secret : message.split(": ")[1];
   const send = (path, data, cookie = "", site = "same-origin") =>
     new Promise((resolve, reject) => {
       const req = request(
@@ -31,8 +53,12 @@ try {
           path,
           method: data ? "POST" : "GET",
           headers: {
-            host: "localhost:4175",
-            origin: "http://localhost:4175",
+            host: hosted ? new URL(publicURL).host : "localhost:4175",
+            origin: hosted
+              ? site === "same-origin"
+                ? publicURL
+                : "http://localhost:4175"
+              : "http://localhost:4175",
             cookie,
             "content-type": "application/json",
             "x-refresh": "0",

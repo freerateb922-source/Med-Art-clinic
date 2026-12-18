@@ -25,3 +25,4 @@ Serialized PostgreSQL migration startup, moved schema creation to migration mode
 0.13 Added end-to-end reception and billing checks, cross-tab logout, portable build assets and an Arabic trial guide.
 Added temporary Codespaces trial mode with in-memory records and a dedicated origin test.
 Added a separate short-lived synthetic guest manager trial.
+Prepared a separate free Render blueprint for synthetic review. Production remains disabled.

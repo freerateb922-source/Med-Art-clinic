@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: med-art-guest-trial
+    runtime: docker
+    dockerfilePath: ./Dockerfile.trial
+    plan: free
+    autoDeployTrigger: "off"
+    healthCheckPath: /config
+    envVars:
+      - key: NODE_ENV
+        value: trial
+      - key: GUEST_PASSWORD
+        generateValue: true

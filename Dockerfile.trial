@@ -1,0 +1,15 @@
+FROM node:24-bookworm
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/browsers
+RUN npx --no-install playwright-core install --with-deps --only-shell chromium && chmod -R a+rX /opt/browsers
+COPY *.ts *.tsx assets.mjs trial-origin.* tsconfig.json ./
+COPY public ./public
+RUN npm run build
+COPY migrations ./migrations
+COPY demo*.sql ./
+USER node
+ENV NODE_ENV=trial
+EXPOSE 10000
+CMD ["node","dist/server.js","--demo","--test-db","--render-trial"]

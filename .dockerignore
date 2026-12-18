@@ -1,0 +1,14 @@
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!*.ts
+!*.tsx
+!assets.mjs
+!trial-origin.mjs
+!trial-origin.d.mts
+!demo*.sql
+!public/
+!public/**
+!migrations/
+!migrations/**
