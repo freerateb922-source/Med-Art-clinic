@@ -212,6 +212,8 @@ function App() {
       }
       throw Error(r.status === 403 ? "denied" : "error");
     }
+    if (url === "/api/logout")
+      localStorage.setItem("sessionClosed", crypto.randomUUID());
     return r.json();
   }
   const generation = React.useRef(0);
@@ -220,6 +222,10 @@ function App() {
     try {
       const res = await api("/api/board", undefined, refresh);
       if (epoch !== generation.current) return;
+      if (b && b.csrf !== res.csrf) {
+        location.reload();
+        return;
+      }
       set(res);
       E("");
     } catch (e: any) {
@@ -271,6 +277,14 @@ function App() {
         return true;
       }
     };
+    const sync = (e: StorageEvent) => {
+      if (e.key === "sessionClosed") {
+        generation.current++;
+        set(undefined);
+        location.reload();
+      }
+    };
+    window.addEventListener("storage", sync);
     const guard = setInterval(lock, 1000);
     document.addEventListener("visibilitychange", lock);
     window.addEventListener("pointerdown", touch);
@@ -278,6 +292,7 @@ function App() {
     return () => {
       clearInterval(timer);
       clearInterval(guard);
+      window.removeEventListener("storage", sync);
       document.removeEventListener("visibilitychange", lock);
       window.removeEventListener("pointerdown", touch);
       window.removeEventListener("keydown", touch);

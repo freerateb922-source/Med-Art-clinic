@@ -1,4 +1,6 @@
-# Med Art Clinic Management System • 0.12
+# Med Art Clinic Management System • 0.13
+[دليل التجربة بالعربية](TRIAL_AR.md)
+
 Local synthetic evaluation only. Keep Zavvis as the official clinical record. Never enter real information.
 
 Use Node.js 24 and npm on Linux, macOS or WSL. From the extracted project folder run

@@ -54,3 +54,6 @@ Next test the complete HTTP authentication and authorization path against an iso
 ## 0.12 · Authentication rehearsal
 Passed local HTTPS browser login with password and TOTP against a disposable issuer and PostgreSQL 17.10. Nine invalid identity cases and a disabled account were rejected. Tested session rotation, expiry, logout and reception restrictions. Screenshots use synthetic staging. No real tenant, paid infrastructure, patient data or production authorization.
 Next run end-to-end reception workflows across desktop and tablet sizes in both languages and themes. Verify stale tabs after logout and staff deactivation. External provider and independent security review remain outstanding.
+
+## 0.13 · 18 December 2026
+The synthetic reception-to-settlement browser journey and 20 regression tests passed. Added cross-tab logout, session change reload, portable asset copying and TRIAL_AR.md. Local demo persists synthetic records and uses shared temporary credentials. No remote deployment. Next agree on isolated staging access, hosting location and cost, then configure staff identity, encrypted storage, recovery and clinic UAT before any live-data decision.

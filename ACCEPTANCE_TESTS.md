@@ -28,3 +28,6 @@ Run npm run test:postgres for concurrent service transactions, role separation, 
 
 ### 0.12 · Authentication and permission boundaries
 npm run test:auth checks signed synthetic OIDC login through TLS and a restricted reception dashboard. Reject wrong state, nonce, audience, signature, expired token, stale login, insufficient assurance, missing OTP, unassigned subject and disabled account. Check callback replay, cookie attributes, old sessions after rotation, unauthorized financial access, origin and CSRF checks, logout and server expiry by aging session timestamps. External provider and physical device testing remain open.
+
+### 0.13 · Reception through settlement
+Run `CHROMIUM=/path/to/chromium npm run test:journey` with Python Playwright and free loopback port 4293. This starts a fresh in-memory demo and extends one synthetic doctor's shift to midnight. Run before 23:30 Dubai time to allow a 30-minute visit. Tests cover repeat registration, appointment confirmation, arrival, restricted role controls, manager procedure tracking, invoice and exact settlement after reload, shared-tab logout and employee deactivation on polling. The 16 layout cases compare shell dimensions and tablet drawer access in Chromium, across four viewport sizes, both locales and both themes. No real device or payment gateway was used.
