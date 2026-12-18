@@ -5,6 +5,7 @@
   "scripts": {
     "build": "tsc && node assets.mjs && esbuild app.tsx --bundle --minify --outfile=dist/www/app.js",
     "demo": "npm run build && node dist/server.js --demo",
+    "trial": "npm ci && npx --no-install playwright-core install --with-deps chromium && npm run build && node dist/server.js --demo --test-db --private-trial",
     "start": "node dist/server.js",
     "test:journey": "npm run build && python tests/journey.py",
     "test:auth": "npm run build && bash tests/postgres.sh auth",

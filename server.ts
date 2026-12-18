@@ -28,7 +28,25 @@ if (
 )
   throw Error("Only isolated demo or staging supported");
 const port = Number(env.PORT || 4173);
-const origin = demo ? "http://127.0.0.1:" + port : env.ORIGIN!;
+const trial = process.argv.includes("--private-trial");
+if (
+  trial &&
+  (!demo ||
+    !process.argv.includes("--test-db") ||
+    env.CODESPACES !== "true" ||
+    !/^[a-z0-9-]+$/.test(env.CODESPACE_NAME || "") ||
+    port !== 4173 ||
+    env.DEMO_PASSWORD ||
+    env.BACKUP_DIR ||
+    env.BACKUP_KEY ||
+    env.CONSENT_KEY)
+)
+  throw Error("Private synthetic Codespaces session required");
+const origin = trial
+  ? `https://${env.CODESPACE_NAME}-4173.app.github.dev`
+  : demo
+    ? "http://127.0.0.1:" + port
+    : env.ORIGIN!;
 const token = () => randomBytes(32).toString("hex");
 const salt = token();
 const pass = demo ? env.DEMO_PASSWORD || token().slice(0, 18) : "";
@@ -52,7 +70,7 @@ const provider = demo
       env.CLIENT_SECRET!,
     );
 if (provider) oidc.enableNonRepudiationChecks(provider);
-const sessionCookie = demo ? "ma" : "__Host-ma";
+const sessionCookie = demo && !trial ? "ma" : "__Host-ma";
 const flowCookie = "__Host-ma-flow";
 const sessionHash = (value: string) =>
   hash(demo ? value : JSON.stringify([env.ISSUER, env.CLIENT_ID, value]));
@@ -81,7 +99,11 @@ api.use(
 api.use((req, res, next) => {
   res.set("Cache-Control", "no-store");
   if (
-    req.headers.host !== new URL(origin).host ||
+    (req.headers.host !== new URL(origin).host &&
+      !(
+        trial &&
+        ["localhost:4173", "127.0.0.1:4173"].includes(req.headers.host || "")
+      )) ||
     (req.method !== "GET" && req.headers.origin !== origin)
   )
     return res.sendStatus(403);
@@ -98,7 +120,7 @@ api.post("/api/catalog/save", express.json({ limit: "3mb" }));
 api.use(express.json({ limit: "16kb" }));
 const options = {
   httpOnly: true,
-  secure: !demo,
+  secure: !demo || trial,
   sameSite: "lax" as const,
   path: "/",
 };

@@ -57,3 +57,5 @@ Next run end-to-end reception workflows across desktop and tablet sizes in both 
 
 ## 0.13 · 18 December 2026
 The synthetic reception-to-settlement browser journey and 20 regression tests passed. Added cross-tab logout, session change reload, portable asset copying and TRIAL_AR.md. Local demo persists synthetic records and uses shared temporary credentials. No remote deployment. Next agree on isolated staging access, hosting location and cost, then configure staff identity, encrypted storage, recovery and clinic UAT before any live-data decision.
+
+Private Codespaces trial launcher prepared for synthetic use. Local request harness passed with simulated forwarded hostname. Actual provision, billing quota, private port check and remote browser sign-in require account access. See TRIAL_AR.md.
