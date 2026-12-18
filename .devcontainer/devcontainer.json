@@ -1,6 +1,6 @@
 {
   "name": "Med Art - synthetic trial only",
-  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-24-bookworm",
+  "image": "node:24-bookworm",
   "forwardPorts": [4173],
   "portsAttributes": {
     "4173": { "label": "Med Art - keep private", "onAutoForward": "notify" }
