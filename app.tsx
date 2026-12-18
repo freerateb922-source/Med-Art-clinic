@@ -118,6 +118,7 @@ function App() {
   const [ar, lang] = state(localStorage.lang === "ar"),
     [dark, mode] = state(localStorage.theme === "dark"),
     [demo, setDemo] = state<boolean>(),
+    [guest, setGuest] = state(false),
     [b, set] = state<Board>(),
     [page, P] = state("dashboard"),
     [err, E] = state(""),
@@ -241,6 +242,7 @@ function App() {
         publish({ ...x, config: { ...empty.config, ...x.config } });
         if (!localStorage.lang) lang(x.config.language === "ar");
         if (!localStorage.theme) mode(x.config.theme === "dark");
+        setGuest(x.guest === true);
         setDemo(x.demo);
       })
       .catch(() => E("error"));
@@ -340,22 +342,29 @@ function App() {
           {demo && (
             <>
               <p>{t("demo")}</p>
-              <label>
-                {t("role")}
-                <select
-                  name="role"
-                  defaultValue="manager"
-                  onChange={(e) => custom(e.target.value === "staff")}
-                >
-                  <option value="staff">{t("staffDemo")}</option>
-                  <option value="director">{t("director")}</option>
-                  <option value="accountant">{t("finAccountant")}</option>
-                  <option value="reviewer">{t("reviewer")}</option>
-                  <option value="manager">{t("manager")}</option>
-                  <option value="reception">{t("reception")}</option>
-                </select>
-              </label>
-              {customLogin && (
+              {guest ? (
+                <>
+                  <strong>{t("guestManager")}</strong>
+                  <input type="hidden" name="role" value="manager" />
+                </>
+              ) : (
+                <label>
+                  {t("role")}
+                  <select
+                    name="role"
+                    defaultValue="manager"
+                    onChange={(e) => custom(e.target.value === "staff")}
+                  >
+                    <option value="staff">{t("staffDemo")}</option>
+                    <option value="director">{t("director")}</option>
+                    <option value="accountant">{t("finAccountant")}</option>
+                    <option value="reviewer">{t("reviewer")}</option>
+                    <option value="manager">{t("manager")}</option>
+                    <option value="reception">{t("reception")}</option>
+                  </select>
+                </label>
+              )}
+              {!guest && customLogin && (
                 <label>
                   {t("staffDemoId")}
                   <input

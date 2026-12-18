@@ -61,3 +61,5 @@ The synthetic reception-to-settlement browser journey and 20 regression tests pa
 Private Codespaces trial launcher prepared for synthetic use. Local request harness passed with simulated forwarded hostname. Actual provision, billing quota, private port check and remote browser sign-in require account access. See TRIAL_AR.md.
 
 Trial proxy fix. Accept a translated local Origin only for private trial POSTs with same-origin Fetch Metadata and the application header. Optional node trial-bridge.mjs provides a second private port 4174 for an existing in-memory trial on 4173. Keep both private. Verify /trial-check before using the bridge. Local login, cookie, dashboard and negative origin tests passed.
+
+Guest evaluation. Separate manager-only synthetic process with in-memory PGlite, independent session store and random password. Exits within four hours, earlier on Codespace shutdown. No real records. Run node tests/guest.mjs after building. Keep owner ports private. Only port 4175 may be shared after specific approval.

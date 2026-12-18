@@ -46,6 +46,8 @@ export const labels: Record<string, string> = {
   role: "Test account|حساب التجربة",
   manager: "Manager|المدير",
   reception: "Receptionist|الاستقبال",
+  guestManager:
+    "Guest manager · Use fictional data only|مدير ضيف · استخدم بيانات وهمية فقط",
   demo: "Training · Synthetic records|تجربة ببيانات وهمية",
   error:
     "Unable to complete this request. Try again.|تعذّر تنفيذ الطلب. حاول مجدداً.",

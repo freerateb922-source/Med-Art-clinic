@@ -29,14 +29,15 @@ if (
 )
   throw Error("Only isolated demo or staging supported");
 const port = Number(env.PORT || 4173);
-const trial = process.argv.includes("--private-trial");
+const guest = process.argv.includes("--guest-trial");
+const trial = guest || process.argv.includes("--private-trial");
 if (
   trial &&
   (!demo ||
     !process.argv.includes("--test-db") ||
     env.CODESPACES !== "true" ||
     !/^[a-z0-9-]+$/.test(env.CODESPACE_NAME || "") ||
-    port !== 4173 ||
+    port !== (guest ? 4175 : 4173) ||
     env.DEMO_PASSWORD ||
     env.BACKUP_DIR ||
     env.BACKUP_KEY ||
@@ -44,13 +45,17 @@ if (
 )
   throw Error("Private synthetic Codespaces session required");
 const origin = trial
-  ? `https://${env.CODESPACE_NAME}-4173.app.github.dev`
+  ? `https://${env.CODESPACE_NAME}-${port}.app.github.dev`
   : demo
     ? "http://127.0.0.1:" + port
     : env.ORIGIN!;
 const token = () => randomBytes(32).toString("hex");
 const salt = token();
-const pass = demo ? env.DEMO_PASSWORD || token().slice(0, 18) : "";
+const pass = guest
+  ? randomBytes(16).toString("base64url")
+  : demo
+    ? env.DEMO_PASSWORD || token().slice(0, 18)
+    : "";
 const derive = (s: string) =>
   scryptSync(s, salt, 32, { N: 32768, maxmem: 67108864 });
 const verifier = derive(pass);
@@ -99,11 +104,14 @@ api.use(
 );
 api.use((req, res, next) => {
   res.set("Cache-Control", "no-store");
+  if (guest) res.set("X-Robots-Tag", "noindex, nofollow, noarchive");
   if (
     (req.headers.host !== new URL(origin).host &&
       !(
         trial &&
-        ["localhost:4173", "127.0.0.1:4173"].includes(req.headers.host || "")
+        [`localhost:${port}`, `127.0.0.1:${port}`].includes(
+          req.headers.host || "",
+        )
       )) ||
     (req.method !== "GET" &&
       req.headers.origin !== origin &&
@@ -198,6 +206,7 @@ api.get("/config", async (_, res) => {
   } = config;
   res.json({
     demo,
+    guest,
     revision,
     custom,
     config: {
@@ -232,6 +241,10 @@ if (demo) {
     ) {
       await run((q) => q("insert into audit(event) values('denied')"));
       return res.sendStatus(401);
+    }
+    if (guest) {
+      if (req.body.role !== "manager") return res.sendStatus(403);
+      return session(res, "demo-manager", read(req, sessionCookie));
     }
     if (req.body.role === "staff") {
       if (
@@ -501,5 +514,8 @@ api.use(
 await backup.start();
 await app.listen(port, "127.0.0.1");
 console.log(origin);
-if (demo && !env.DEMO_PASSWORD)
+if (guest) {
+  setTimeout(() => process.exit(0), 4 * 60 * 60 * 1000).unref();
+  console.log("Guest manager password (4h max):", pass);
+} else if (demo && !env.DEMO_PASSWORD)
   console.log("Temporary local demo password:", pass);
