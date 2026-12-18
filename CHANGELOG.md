@@ -26,3 +26,6 @@ Serialized PostgreSQL migration startup, moved schema creation to migration mode
 Added temporary Codespaces trial mode with in-memory records and a dedicated origin test.
 Added a separate short-lived synthetic guest manager trial.
 Prepared a separate free Render blueprint for synthetic review. Production remains disabled.
+
+## 18 Dec · Codespaces
+Separate synthetic session on 4176 with an external verifier, bilingual sign-in errors, and cookie parsing with optional whitespace. Existing 4173 remains supported.

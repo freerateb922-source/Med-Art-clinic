@@ -48,6 +48,10 @@ if (
     env.NODE_ENV !== "trial")
 )
   throw Error("Isolated hosted trial configuration required");
+const isolated = process.argv.includes("--private-trial") && port === 4176;
+const check = env.TRIAL_VERIFIER;
+if (isolated && (guest || !check || !/^[a-f0-9]{32}:[a-f0-9]{64}$/.test(check)))
+  throw Error("Isolated trial verifier required");
 const trial = guest || process.argv.includes("--private-trial");
 if (
   trial &&
@@ -56,7 +60,7 @@ if (
     !process.argv.includes("--test-db") ||
     env.CODESPACES !== "true" ||
     !/^[a-z0-9-]+$/.test(env.CODESPACE_NAME || "") ||
-    port !== (guest ? 4175 : 4173) ||
+    port !== (guest ? 4175 : isolated ? 4176 : 4173) ||
     env.DEMO_PASSWORD ||
     env.BACKUP_DIR ||
     env.BACKUP_KEY ||
@@ -71,7 +75,7 @@ const origin = hosted
       ? "http://127.0.0.1:" + port
       : env.ORIGIN!;
 const token = () => randomBytes(32).toString("hex");
-const salt = token();
+const salt = isolated ? check!.split(":")[0] : token();
 const pass = hosted
   ? env.GUEST_PASSWORD!
   : guest
@@ -81,7 +85,9 @@ const pass = hosted
       : "";
 const derive = (s: string) =>
   scryptSync(s, salt, 32, { N: 32768, maxmem: 67108864 });
-const verifier = derive(pass);
+const verifier = isolated
+  ? Buffer.from(check!.split(":")[1], "hex")
+  : derive(pass);
 if (
   !demo &&
   (!origin?.startsWith("https://") ||
@@ -166,7 +172,7 @@ const options = {
 };
 const read = (r: Request, k: string) =>
   r.headers.cookie
-    ?.split("; ")
+    ?.split(/;\s*/)
     .find((v) => v.startsWith(k + "="))
     ?.slice(k.length + 1) || "";
 async function session(res: Response, sub: string, previous?: string) {
@@ -539,7 +545,10 @@ api.use(
 await backup.start();
 await app.listen(port, hosted ? "0.0.0.0" : "127.0.0.1");
 console.log(origin);
-if (hosted) console.log("Synthetic trial ready");
+if (isolated) {
+  setTimeout(() => process.exit(0), 8 * 3600_000).unref();
+  console.log("Private synthetic trial ready (8 hours)");
+} else if (hosted) console.log("Synthetic trial ready");
 else if (guest) {
   setTimeout(() => process.exit(0), 4 * 60 * 60 * 1000).unref();
   console.log("Guest manager password (4h max):", pass);

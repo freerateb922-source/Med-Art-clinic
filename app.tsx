@@ -196,6 +196,16 @@ function App() {
       body: data ? JSON.stringify(data) : undefined,
     });
     if (!r.ok) {
+      if (url === "/login") {
+        if (r.status === 429) throw Error("loginWait");
+        if (r.status === 403) throw Error("loginOrigin");
+        if (r.status === 401)
+          throw Error(
+            r.headers.get("www-authenticate")?.includes("tunnel")
+              ? "loginTunnel"
+              : "loginPassword",
+          );
+      }
       if (url.startsWith("/api/staff/") && r.status === 409)
         throw Error((await r.json()).reason);
       if (url.startsWith("/api/staff/") && r.status === 403)
@@ -325,7 +335,22 @@ function App() {
                 location.assign("/login");
                 return;
               }
-              await api("/login", fields);
+              try {
+                await api("/login", fields);
+              } catch (e) {
+                const key = e instanceof Error ? e.message : "";
+                E(
+                  [
+                    "loginWait",
+                    "loginOrigin",
+                    "loginTunnel",
+                    "loginPassword",
+                  ].includes(key)
+                    ? key
+                    : "loginConnection",
+                );
+                return;
+              }
               await load(true);
             });
           }}

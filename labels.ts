@@ -51,6 +51,16 @@ export const labels: Record<string, string> = {
   demo: "Training · Synthetic records|تجربة ببيانات وهمية",
   error:
     "Unable to complete this request. Try again.|تعذّر تنفيذ الطلب. حاول مجدداً.",
+  loginWait:
+    "Too many attempts. Wait one minute.|محاولات كثيرة. انتظر دقيقة ثم أعد المحاولة.",
+  loginOrigin:
+    "Check the trial link and selected account.|تحقق من رابط التجربة والحساب المختار.",
+  loginTunnel:
+    "Reopen the private link while signed in to GitHub.|افتح الرابط الخاص مجدداً بعد تسجيل الدخول إلى GitHub.",
+  loginPassword:
+    "Use the temporary password for this running trial.|كلمة المرور غير صحيحة. استخدم كلمة المرور المؤقتة لهذه النسخة.",
+  loginConnection:
+    "Cannot reach the trial. Check that it is running.|تعذّر الاتصال بالنسخة التجريبية. تأكد من تشغيلها.",
   denied: "Access denied|غير مخوّل",
   event: "Action|الإجراء",
   user: "Employee|الموظف",
